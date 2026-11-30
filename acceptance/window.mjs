@@ -20,6 +20,15 @@ async function clickIfVisible(locator) {
   if (await locator.first().isVisible()) { await locator.first().click(); return true }
   return false
 }
+/** Poll a predicate so UI transitions do not depend on a fixed sleep. */
+async function waitFor(predicate, ms) {
+  const until = Date.now() + ms
+  while (Date.now() < until) {
+    if (await predicate()) return true
+    await delay(200)
+  }
+  return false
+}
 async function describeWindows() {
   const report = []
   for (const [index, page] of app.windows().entries()) {
@@ -74,13 +83,44 @@ try {
   assert(!existsSync(join(home, 'profiles', 'desktop')), 'Desktop profile is still created under DSH_HOME')
   stages.push('mods-profile')
   await main.screenshot({ path: join(evidence,'workspace.png') })
-  const openSettings = main.locator('button[aria-label*="settings" i], button[title*="settings" i]').first()
-  if (await openSettings.isVisible()) await openSettings.click()
-  else await main.keyboard.press('Control+,')
-  if (!(await main.getByText('Add model provider', { exact: true }).isVisible())) {
-    await main.getByText('Models', { exact: true }).first().click()
+  // The settings surface is a dialog whose navigation exposes a Models section next to
+  // General. Detect it by that pair instead of trusting any one entry point.
+  const settingsOpen = () => main.evaluate(() => {
+    const text = document.body.innerText
+    return /(^|\n)General(\n|$)/.test(text) && /(^|\n)Models(\n|$)/.test(text)
+  }).catch(() => false)
+  async function openSettings() {
+    for (const trigger of [
+      main.getByRole('button', { name: /^settings$/i }).first(),
+      main.locator('button[aria-label*="setting" i], button[title*="setting" i]').first(),
+    ]) {
+      if (!await trigger.isVisible().catch(() => false)) continue
+      await trigger.click().catch(() => {})
+      if (await waitFor(settingsOpen, 4000)) return 'button'
+    }
+    await main.keyboard.press('Control+,').catch(() => {})
+    if (await waitFor(settingsOpen, 4000)) return 'shortcut'
+    for (const more of await main.getByRole('button', { name: /^more$/i }).all()) {
+      if (!await more.isVisible().catch(() => false)) continue
+      await more.click().catch(() => {})
+      const item = main.getByRole('menuitem', { name: /settings/i }).first()
+      if (await waitFor(() => item.isVisible().catch(() => false), 3000)) {
+        await item.click().catch(() => {})
+        if (await waitFor(settingsOpen, 4000)) return 'menu'
+      }
+      await main.keyboard.press('Escape').catch(() => {})
+    }
+    const labels = await main.getByRole('button').allTextContents().catch(() => [])
+    throw new Error('Settings did not open; buttons: ' + labels.join(' | '))
   }
-  await main.getByText('Add model provider', { exact: true }).click()
+  stages.push('settings:' + await openSettings())
+  const add = main.getByText('Add model provider', { exact: true }).first()
+  if (!await add.isVisible().catch(() => false)) {
+    const nav = main.getByRole('button', { name: /^models$/i }).first()
+    if (await nav.isVisible().catch(() => false)) await nav.click()
+    else await main.getByText('Models', { exact: true }).first().click()
+  }
+  await add.click()
   if (!(await main.getByLabel('Provider ID', {exact: true}).isVisible())) {
     await main.getByText('Custom model API', { exact: true }).first().click()
   }
