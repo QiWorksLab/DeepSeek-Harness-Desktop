@@ -11,8 +11,17 @@ records = []
 # Delayed or dynamically resolved calls can have application fallbacks.
 newer = {"GetMachineTypeAttributes", "GetThreadSelectedCpuSetMasks", "SetThreadSelectedCpuSetMasks",
          "GetProcessDefaultCpuSetMasks", "SetProcessDefaultCpuSetMasks"}
+# Packages such as libreoffice-kit ship prebuilds for every platform in one archive, so
+# images that are not Windows PE files (Mach-O .node for darwin, ELF .so for linux) are
+# indexed by name only and never parsed as PE.
+foreign = []
 for file in root.rglob("*"):
     if file.suffix.lower() not in {".dll", ".exe", ".node", ".pyd"} or not file.is_file():
+        continue
+    with file.open("rb") as handle:
+        magic = handle.read(4)
+    if magic[:2] != b"MZ":
+        foreign.append({"file": file.relative_to(root).as_posix(), "magic": magic.hex()})
         continue
     pe = pefile.PE(str(file), fast_load=True)
     try:
@@ -28,8 +37,9 @@ for file in root.rglob("*"):
         pe.close()
 assert any(r["file"] == "DeepSeek Harness.exe" and r["machine"] == "0x8664" for r in records)
 assert any(r["file"].endswith(".node") for r in records), "Missing native Node modules"
-output.write_text(json.dumps(records, ensure_ascii=False), encoding="utf-8")
+output.write_text(json.dumps({"windows": records, "foreign": foreign}, ensure_ascii=False), encoding="utf-8")
 suspects = [r for r in records if r["newerDirectImports"] or r["subsystemVersion"][0] > 10]
 for row in suspects:
     print("Review minimum OS:", row)
-print(f"Indexed {len(records)} native files, {len(suspects)} require further OS review.")
+print(f"Indexed {len(records)} native files, {len(foreign)} packaged for other platforms, "
+      f"{len(suspects)} require further OS review.")

@@ -40,8 +40,10 @@ export async function startGateway(probes) {
       for await (const chunk of req) chunks.push(chunk)
       const body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
       assert.equal(body.model, model, 'The wire model ID changed')
-      const user = body.messages.filter(m => m.role === 'user').at(-1)
-      const prompt = JSON.stringify(user?.content)
+      // The host may append environment or reminder messages after the prompt, so inspect
+      // everything that is not a system prompt instead of assuming the prompt is last.
+      const conversation = body.messages.filter(m => m.role !== 'system')
+      const prompt = JSON.stringify(conversation)
       if (prompt.includes('QA_FORCE_ERROR')) {
         rejected = true
         res.writeHead(401, { 'content-type': 'application/json' })
@@ -55,7 +57,11 @@ export async function startGateway(probes) {
         answer(res, 'RESUMED ' + probes[0].expected)
         return
       }
-      assert(prompt.includes('QA_FIRST'))
+      if (!prompt.includes('QA_FIRST')) {
+        // Background requests (titles, helpers) are answered without touching the probe state.
+        answer(res, 'ignored ' + randomUUID())
+        return
+      }
       // Verify what the model actually receives back at the HTTP boundary.
       for (const result of body.messages.filter(m => m.role === 'tool')) {
         const probe = calls.find(c => c.id === result.tool_call_id)

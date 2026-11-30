@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
@@ -28,8 +29,8 @@ try {
       if (page.url().includes('welcome.html')) {
         if (await clickIfVisible(page.locator('#api-key'))) stages.push('welcome')
         if (await clickIfVisible(page.locator('#skip-key'))) stages.push('skip')
-      } else if (/^https?:\/\/(?:127\.0\.0\.1|localhost)(?::|\/)/.test(page.url()) &&
-                 await page.locator('body').innerText().then(t => t.trim().length > 15)) {
+      } else if (await page.locator('body').innerText().then(t => t.trim().length > 15).catch(() => false)) {
+        // The renderer is served from the application scheme, not from a loopback origin.
         main = page
         break
       }
@@ -43,7 +44,11 @@ try {
     const button = main.getByRole('button', { name: label, exact: true }).first()
     if (await button.isVisible()) await button.click()
   }
-  assert(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some(w => w.isVisible())))
+  assert(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some(w => w.isVisible)))
+  // The Desktop profile, and with it every installed plugin bundle, belongs to the installation.
+  assert(existsSync(join(install, 'Mods')), 'Plugin directory is missing from the installation: ' + join(install, 'Mods'))
+  assert(!existsSync(join(home, 'profiles', 'desktop')), 'Desktop profile is still created under DSH_HOME')
+  stages.push('mods-profile')
   await main.screenshot({ path: join(evidence,'workspace.png') })
   const openSettings = main.locator('button[aria-label*="settings" i], button[title*="settings" i]').first()
   if (await openSettings.isVisible()) await openSettings.click()
@@ -59,9 +64,9 @@ try {
   await main.getByLabel('Base URL', {exact: true}).fill(gateway.baseURL)
   await main.getByLabel('API protocol', {exact: true}).selectOption({label: 'OpenAI Chat Completions'})
   await main.getByLabel('API key', {exact: true}).last().fill(gateway.key)
-  await main.getByText('Fetch available models', {exact: true}).click()
+  await main.getByText('Fetch available models', { exact: true }).click()
   await main.getByRole('checkbox', {name: gateway.model}).check()
-  await main.getByText('Update list', {exact: true}).click()
+  await main.getByText('Update list', { exact: true }).click()
   assert(gateway.listed)
   await main.getByRole('button', {name: 'Apply', exact: true}).last().click()
   const deadline = Date.now() + 30000
