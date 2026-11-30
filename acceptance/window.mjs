@@ -44,7 +44,7 @@ try {
     const button = main.getByRole('button', { name: label, exact: true }).first()
     if (await button.isVisible()) await button.click()
   }
-  assert(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some(w => w.isVisible)))
+  assert(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some(w => w.isVisible())))
   // The Desktop profile, and with it every installed plugin bundle, belongs to the installation.
   assert(existsSync(join(install, 'Mods')), 'Plugin directory is missing from the installation: ' + join(install, 'Mods'))
   assert(!existsSync(join(home, 'profiles', 'desktop')), 'Desktop profile is still created under DSH_HOME')
