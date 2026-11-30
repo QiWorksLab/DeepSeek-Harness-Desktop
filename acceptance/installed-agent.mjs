@@ -79,4 +79,8 @@ try {
     http401Reported: true, finalAnswerUsedToolResult: true,
   }, null, 2))
   console.log('PASS: chat, resume, read README/source/reflog, unknown file, real tool/result/final and HTTP 401.')
+} catch (err) {
+  // The request log is the only way to see how the host echoes tool calls back.
+  await writeFile(join(evidence, 'agent-wire.json'), JSON.stringify(gateway.wire, null, 2)).catch(() => {})
+  throw err
 } finally { await gateway.close() }

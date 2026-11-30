@@ -7,6 +7,7 @@ export async function startGateway(probes) {
   const key = randomUUID()
   const calls = []
   const checked = new Set()
+  const wire = []
   let listed = false
   let rejected = false
   let failure
@@ -25,6 +26,19 @@ export async function startGateway(probes) {
     response.writeHead(200, { 'content-type': 'text/event-stream' })
     response.end([JSON.stringify(first), JSON.stringify(last), '[DONE]'].map(x => 'data: ' + x + '\n\n').join(''))
   }
+  /** Map every tool call the host echoes back to the file it asked for. */
+  function issuedCalls(messages) {
+    const issued = []
+    for (const message of messages) {
+      if (message.role !== 'assistant' || !Array.isArray(message.tool_calls)) continue
+      for (const call of message.tool_calls) {
+        let file
+        try { file = JSON.parse(call.function?.arguments ?? '{}').file_path } catch { file = undefined }
+        issued.push({ id: call.id, file })
+      }
+    }
+    return issued
+  }
   const server = createServer(async (req, res) => {
     try {
       assert(req.headers.authorization === 'Bearer ' + key, 'Unexpected test credential')
@@ -42,8 +56,9 @@ export async function startGateway(probes) {
       assert.equal(body.model, model, 'The wire model ID changed')
       // The host may append environment or reminder messages after the prompt, so inspect
       // everything that is not a system prompt instead of assuming the prompt is last.
-      const conversation = body.messages.filter(m => m.role !== 'system')
-      const prompt = JSON.stringify(conversation)
+      const prompt = JSON.stringify(body.messages.filter(m => m.role !== 'system'))
+      wire.push(body.messages.map(m => ({ role: m.role, toolCallId: m.tool_call_id,
+        calls: m.tool_calls?.map(c => c.id), content: typeof m.content === 'string' ? m.content.slice(0, 200) : undefined })))
       if (prompt.includes('QA_FORCE_ERROR')) {
         rejected = true
         res.writeHead(401, { 'content-type': 'application/json' })
@@ -62,17 +77,24 @@ export async function startGateway(probes) {
         answer(res, 'ignored ' + randomUUID())
         return
       }
-      // Verify what the model actually receives back at the HTTP boundary.
+      // The host issues its own call identities, so pair a tool result with the assistant
+      // tool call it answers instead of assuming the identifiers the gateway generated.
+      const issued = issuedCalls(body.messages)
+      for (const [index, call] of issued.entries()) {
+        assert.equal(call.file, probes[index].file, 'A tool call was lost, reordered or replaced')
+      }
       for (const result of body.messages.filter(m => m.role === 'tool')) {
-        const probe = calls.find(c => c.id === result.tool_call_id)
-        if (!probe || checked.has(probe.id)) continue
+        const call = issued.find(c => c.id === result.tool_call_id)
+        assert(call, 'Tool result does not answer any assistant tool call: ' + result.tool_call_id)
+        const probe = probes.find(p => p.file === call.file)
+        assert(probe, 'Tool call requested an unexpected file: ' + call.file)
+        if (checked.has(probe.file)) continue
         const returned = JSON.stringify(result.content)
         if (probe.missing) assert.match(returned, /not found|no such|ENOENT|does not exist|cannot find|missing|error/i)
         else assert(returned.includes(probe.expected), 'Wrong tool output from ' + probe.file)
-        checked.add(probe.id)
+        checked.add(probe.file)
       }
-      assert.equal(calls.length, [...checked].filter(k => k.startsWith('call_')).length,
-        'A tool result is absent or its call identity changed')
+      assert.equal(issued.length, calls.length, 'A tool result is absent or its call identity changed')
       const next = probes[calls.length]
       if (!next) {
         answer(res, 'VERIFIED ' + probes[0].expected)
@@ -91,11 +113,11 @@ export async function startGateway(probes) {
   })
   await new Promise((ok, fail) => { server.once('error', fail); server.listen(0, '127.0.0.1', ok) })
   return {
-    baseURL: 'http://127.0.0.1:' + server.address().port + '/v1', key, model, calls,
+    baseURL: 'http://127.0.0.1:' + server.address().port + '/v1', key, model, calls, wire,
     get listed() { return listed },
     get rejected() { return rejected },
     check() { if (failure) throw failure },
-    finish() { this.check(); assert(checked.has('multi-turn')); assert.equal(calls.length, probes.length) },
+    finish() { this.check(); assert(checked.size >= probes.length + 1); assert.equal(calls.length, probes.length) },
     async close() { server.closeAllConnections(); await new Promise(ok => server.close(ok)) },
   }
 }

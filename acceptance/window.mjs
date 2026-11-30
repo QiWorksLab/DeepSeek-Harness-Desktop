@@ -20,6 +20,21 @@ async function clickIfVisible(locator) {
   if (await locator.first().isVisible()) { await locator.first().click(); return true }
   return false
 }
+async function describeWindows() {
+  const report = []
+  for (const [index, page] of app.windows().entries()) {
+    if (page.isClosed()) continue
+    // Public test labels only. Do not print input values or authenticated window URLs.
+    const visibility = await page.evaluate(() => document.visibilityState).catch(() => 'unknown')
+    const labels = await page.getByRole('button').allTextContents().catch(() => [])
+    const text = await page.locator('body').innerText().catch(() => '')
+    report.push({ index, url: page.url().split('?')[0], visibility,
+      labels: labels.join(' | ').slice(0, 800), text: text.trim().slice(0, 400) })
+    await page.screenshot({ path: join(evidence, 'window-' + index + '.png') }).catch(() => {})
+  }
+  await writeFile(join(evidence, 'window-nodes.json'), JSON.stringify(report, null, 2)).catch(() => {})
+  return report
+}
 try {
   let main
   const until = Date.now() + 180000
@@ -29,22 +44,31 @@ try {
       if (page.url().includes('welcome.html')) {
         if (await clickIfVisible(page.locator('#api-key'))) stages.push('welcome')
         if (await clickIfVisible(page.locator('#skip-key'))) stages.push('skip')
-      } else if (await page.locator('body').innerText().then(t => t.trim().length > 15).catch(() => false)) {
-        // The renderer is served from the application scheme, not from a loopback origin.
-        main = page
-        break
+        continue
       }
+      // The renderer is served from the application scheme, so readiness comes from the
+      // rendered content of a window that is actually shown.
+      if (!await page.locator('body').innerText().then(t => t.trim().length > 15).catch(() => false)) continue
+      if (await page.evaluate(() => document.visibilityState).catch(() => 'hidden') !== 'visible') continue
+      main = page
+      break
     }
     if (!main) await delay(450)
   }
-  assert(main, 'Workspace did not render; window paths: ' + app.windows().map(p => p.url().split('?')[0]).join(', '))
+  assert(main, 'Workspace did not render; windows: ' + JSON.stringify(await describeWindows()))
   stages.push('workspace')
   main.setDefaultTimeout(20000)
   for (const label of ['Continue', 'Configure later']) {
     const button = main.getByRole('button', { name: label, exact: true }).first()
     if (await button.isVisible()) await button.click()
   }
-  assert(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some(w => w.isVisible())))
+  let shown = false
+  const reveal = Date.now() + 60000
+  while (!shown && Date.now() < reveal) {
+    shown = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some(w => w.isVisible()))
+    if (!shown) await delay(250)
+  }
+  assert(shown, 'No application window became visible; windows: ' + JSON.stringify(await describeWindows()))
   // The Desktop profile, and with it every installed plugin bundle, belongs to the installation.
   assert(existsSync(join(install, 'Mods')), 'Plugin directory is missing from the installation: ' + join(install, 'Mods'))
   assert(!existsSync(join(home, 'profiles', 'desktop')), 'Desktop profile is still created under DSH_HOME')
@@ -81,12 +105,7 @@ try {
   stages.push('graceful-quit')
   await writeFile(join(evidence,'window.json'), JSON.stringify(stages))
 } catch (err) {
-  for (const page of app.windows()) {
-    if (page.isClosed()) continue
-    // Public test labels only. Do not print input values or authenticated window URLs.
-    const labels = await page.getByRole('button').allTextContents().catch(()=>[])
-    console.error('Visible button text:', labels.join(' | ').slice(0,1200))
-  }
+  console.error('Window report:', JSON.stringify(await describeWindows()))
   await app.close().catch(()=>{})
   throw err
 } finally { await gateway.close() }
