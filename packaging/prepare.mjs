@@ -55,6 +55,10 @@ execFileSync('git', ['-C', source, 'apply', '--check', patch], { stdio: 'inherit
 execFileSync('git', ['-C', source, 'apply', patch], { stdio: 'inherit' })
 copyFileSync(new URL('./windows-credentials.ts', import.meta.url),
   join(source, 'packages/credentials/credentials-local/src/windows-credentials.ts'))
+// The packaged Desktop profile, and every installed plugin bundle with it, lives in <install>/Mods.
+// The replacement keeps the public DesktopPaths shape, so development builds and tests are unaffected.
+copyFileSync(new URL('./desktop-paths.ts', import.meta.url),
+  join(source, 'apps/desktop/src/paths.ts'))
 replaceOnce('packages/util/home-paths/src/index.ts', "export const DSH_HOME_DIR_NAME = '.dsh'",
   "export const DSH_HOME_DIR_NAME = '.dsh-desktop-preview'")
 replaceOnce('apps/desktop/scripts/electron-builder-config.mjs', '    nsis: {',
