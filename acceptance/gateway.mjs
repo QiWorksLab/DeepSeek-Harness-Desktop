@@ -59,6 +59,12 @@ export async function startGateway(probes) {
       const prompt = JSON.stringify(body.messages.filter(m => m.role !== 'system'))
       wire.push(body.messages.map(m => ({ role: m.role, toolCallId: m.tool_call_id,
         calls: m.tool_calls?.map(c => c.id), content: typeof m.content === 'string' ? m.content.slice(0, 200) : undefined })))
+      // Title generation and other helper requests quote the same conversation text but
+      // expose no tool schema; only a request that offers tools is the agent turn under test.
+      if (!Array.isArray(body.tools) || body.tools.length === 0) {
+        answer(res, 'ignored ' + randomUUID())
+        return
+      }
       if (prompt.includes('QA_FORCE_ERROR')) {
         rejected = true
         res.writeHead(401, { 'content-type': 'application/json' })
@@ -100,7 +106,7 @@ export async function startGateway(probes) {
         answer(res, 'VERIFIED ' + probes[0].expected)
         return
       }
-      const read = body.tools?.find(t => t.function?.name === 'read')
+      const read = body.tools.find(t => t.function?.name === 'read')
       assert(read, 'Installed native read tool is unavailable')
       const tool = { ...next, id: 'call_' + calls.length, name: read.function.name }
       calls.push(tool)
