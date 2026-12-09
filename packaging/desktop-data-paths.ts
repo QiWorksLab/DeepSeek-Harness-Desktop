@@ -1,6 +1,6 @@
 /** Resolve the installer's three durable data roots before Electron initializes userData. */
 import { app } from 'electron'
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
 export interface DesktopDataPaths {
@@ -37,9 +37,13 @@ export function configureDesktopDataPaths(): DesktopDataPaths | undefined {
   }
   for (const path of Object.values(paths)) mkdirSync(path, { recursive: true })
   mkdirSync(defaults, { recursive: true })
-  if (!existsSync(dataMap)) {
-    if (existsSync(rootMap)) copyFileSync(rootMap, dataMap)
-    else writeFileSync(dataMap,
+  if (existsSync(rootMap)) {
+    const rootMapText = readFileSync(rootMap, 'utf8')
+    if (!existsSync(dataMap) || readFileSync(dataMap, 'utf8') !== rootMapText) {
+      writeFileSync(dataMap, rootMapText)
+    }
+  } else if (!existsSync(dataMap)) {
+    writeFileSync(dataMap,
       `[paths]\ncustom=0\nplugins=${paths.plugins}\nworkspace=${paths.workspace}\nconfig=${paths.config}\n`)
   }
   process.env.DSH_HOME = paths.config
