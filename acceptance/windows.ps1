@@ -79,8 +79,15 @@ try {
         $uninstall = @(Get-ChildItem -LiteralPath $root -Filter 'Uninstall*.exe' -File)
         if ($uninstall.Count -ne 1) { throw 'Expected exactly one installed uninstaller' }
         Invoke-Installer $uninstall[0].FullName "/S _?=$root"
-        $present = Test-Path -LiteralPath (Join-Path $root 'DeepSeek Harness.exe')
-        if ($present) { throw 'Application executable survived uninstall' }
+        # NSIS can return before the final filesystem cleanup is visible on ARM64
+        # emulation. Poll the installed executable rather than treating a short delay
+        # as an uninstall failure.
+        $exePath = Join-Path $root 'DeepSeek Harness.exe'
+        $deadline = [DateTime]::UtcNow.AddSeconds(20)
+        while ((Test-Path -LiteralPath $exePath) -and [DateTime]::UtcNow -lt $deadline) {
+            Start-Sleep -Milliseconds 250
+        }
+        if (Test-Path -LiteralPath $exePath) { throw 'Application executable survived uninstall' }
         $summary.uninstall = $true
     }
     Save-Report
