@@ -54,38 +54,38 @@ replaceOnce('apps/desktop/scripts/installer-directories.nsh',
     '  IfFileExists "$PLUGINSDIR\\install-paths.ini" 0 +2\n' +
     '    CopyFiles /SILENT "$PLUGINSDIR\\install-paths.ini" "$INSTDIR\\install-paths.ini"\n')
 replaceOnce('apps/desktop/scripts/installer-directories.nsh',
-  '    StrCpy $dshOldMoved "1"\n  @@Else@@',
+  '    StrCpy $dshOldMoved "1"\n  ${Else}',
   '    StrCpy $dshOldMoved "1"\n' +
-    '    @@If@@ @@FileExists@@ "$dshOldDirectory\\Data\\*.*"\n' +
+    '    ${If} ${FileExists} "$dshOldDirectory\\Data\\*.*"\n' +
     '      StrCpy $dshDirectorySource "$dshOldDirectory\\Data"\n' +
     '      StrCpy $dshDirectoryDestination "$dshNewDirectory\\Data"\n' +
     '      !insertmacro dshDirectoryOperation "$dshDirectorySource" "$dshDirectoryDestination" $dshDirectoryError "preserve-data"\n' +
-    '      @@If@@ $dshDirectoryError != 0\n' +
+    '      ${If} $dshDirectoryError != 0\n' +
     '        Call dshRollbackDirectories\n' +
     '        !insertmacro dshReportDirectoryFailure\n' +
     '        SetErrors\n' +
     '        Return\n' +
-    '      @@EndIf@@\n' +
-    '    @@EndIf@@\n  @@Else@@')
+    '      ${EndIf}\n' +
+    '    ${EndIf}\n  ${Else}')
 replaceOnce('apps/desktop/scripts/installer-directories.nsh',
   'Function dshRollbackDirectories\n  SetOutPath $PLUGINSDIR\n',
   'Function dshRollbackDirectories\n  SetOutPath $PLUGINSDIR\n' +
-    '  @@If@@ $dshOldMoved == "1"\n' +
-    '    @@If@@ $dshNewMoved == "1"\n' +
+    '  ${If} $dshOldMoved == "1"\n' +
+    '    ${If} $dshNewMoved == "1"\n' +
     '      StrCpy $dshDirectorySource "$dshFinalDirectory\\Data"\n' +
-    '    @@Else@@\n' +
+    '    ${Else}\n' +
     '      StrCpy $dshDirectorySource "$dshNewDirectory\\Data"\n' +
-    '    @@EndIf@@\n' +
-    '    @@If@@ @@FileExists@@ "$dshDirectorySource\\*.*"\n' +
+    '    ${EndIf}\n' +
+    '    ${If} ${FileExists} "$dshDirectorySource\\*.*"\n' +
     '      StrCpy $dshDirectoryDestination "$dshOldDirectory\\Data"\n' +
     '      !insertmacro dshDirectoryOperation "$dshDirectorySource" "$dshDirectoryDestination" $dshRestoreError "restore-data"\n' +
-    '      @@If@@ $dshRestoreError != 0\n' +
+    '      ${If} $dshRestoreError != 0\n' +
     '        StrCpy $dshRecoveryStopped "1"\n' +
     '        DetailPrint "User data could not be restored: $dshDirectorySource"\n' +
     '        Return\n' +
-    '      @@EndIf@@\n' +
-    '    @@EndIf@@\n' +
-    '  @@EndIf@@\n'.replaceAll('@@','${') )
+    '      ${EndIf}\n' +
+    '    ${EndIf}\n' +
+    '  ${EndIf}\n')
 replaceOnce('apps/desktop/scripts/installer.nsh',
   '    !include "${INSTALLER_SOURCE_DIR}\\pages.nsh"\n    !include "${INSTALLER_SOURCE_DIR}\\lifecycle.nsh"',
   '    !include "${INSTALLER_SOURCE_DIR}\\pages.nsh"\n    !include "${INSTALLER_SOURCE_DIR}\\lifecycle.nsh"\n    !include "${INSTALLER_SOURCE_DIR}\\data-directories.nsh"')
