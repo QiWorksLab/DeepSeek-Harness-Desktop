@@ -22,11 +22,20 @@ Function InstallerDataDirectories
   StrCpy $DshDataWorkspace "$INSTDIR\Data\Workspace"
   StrCpy $DshDataConfig "$INSTDIR\Data\Config"
   StrCpy $DshDataCustom "0"
-  IfFileExists "$INSTDIR\install-paths.ini" 0 +6
-    ReadINIStr $DshDataCustom "$INSTDIR\install-paths.ini" "paths" "custom"
-    ReadINIStr $DshDataPlugins "$INSTDIR\install-paths.ini" "paths" "plugins"
-    ReadINIStr $DshDataWorkspace "$INSTDIR\install-paths.ini" "paths" "workspace"
-    ReadINIStr $DshDataConfig "$INSTDIR\install-paths.ini" "paths" "config"
+  IfFileExists "$INSTDIR\install-paths.ini" loadRootPaths loadDataPaths
+loadRootPaths:
+  ReadINIStr $DshDataCustom "$INSTDIR\install-paths.ini" "paths" "custom"
+  ReadINIStr $DshDataPlugins "$INSTDIR\install-paths.ini" "paths" "plugins"
+  ReadINIStr $DshDataWorkspace "$INSTDIR\install-paths.ini" "paths" "workspace"
+  ReadINIStr $DshDataConfig "$INSTDIR\install-paths.ini" "paths" "config"
+  Goto pathsLoaded
+loadDataPaths:
+  IfFileExists "$INSTDIR\Data\install-paths.ini" 0 pathsLoaded
+  ReadINIStr $DshDataCustom "$INSTDIR\Data\install-paths.ini" "paths" "custom"
+  ReadINIStr $DshDataPlugins "$INSTDIR\Data\install-paths.ini" "paths" "plugins"
+  ReadINIStr $DshDataWorkspace "$INSTDIR\Data\install-paths.ini" "paths" "workspace"
+  ReadINIStr $DshDataConfig "$INSTDIR\Data\install-paths.ini" "paths" "config"
+pathsLoaded:
   nsDialogs::Create 1018
   Pop $0
   ${If} $0 == error
@@ -133,6 +142,7 @@ Function InstallerDataDirectoriesLeave
     StrCpy $DshDataWorkspace "$INSTDIR\Data\Workspace"
     StrCpy $DshDataConfig "$INSTDIR\Data\Config"
   ${EndIf}
+  CreateDirectory "$INSTDIR\Data"
   CreateDirectory "$DshDataPlugins"
   CreateDirectory "$DshDataWorkspace"
   CreateDirectory "$DshDataConfig"
@@ -141,6 +151,7 @@ Function InstallerDataDirectoriesLeave
   WriteINIStr "$PLUGINSDIR\install-paths.ini" "paths" "plugins" "$DshDataPlugins"
   WriteINIStr "$PLUGINSDIR\install-paths.ini" "paths" "workspace" "$DshDataWorkspace"
   WriteINIStr "$PLUGINSDIR\install-paths.ini" "paths" "config" "$DshDataConfig"
+  CopyFiles /SILENT "$PLUGINSDIR\install-paths.ini" "$INSTDIR\Data\install-paths.ini"
   ${If} ${Errors}
     MessageBox MB_OK|MB_ICONEXCLAMATION "无法保存数据目录配置。"
     Abort
