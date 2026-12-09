@@ -27,7 +27,9 @@ export function configureDesktopDataPaths(): DesktopDataPaths | undefined {
   if (!app.isPackaged) return undefined
   const installRoot = dirname(process.execPath)
   const defaults = join(installRoot, 'Data')
-  const stored = readPathMap(join(installRoot, 'install-paths.ini'))
+  const rootMap = join(installRoot, 'install-paths.ini')
+  const dataMap = join(defaults, 'install-paths.ini')
+  const stored = readPathMap(existsSync(rootMap) ? rootMap : dataMap)
   const paths = {
     plugins: resolve(stored.plugins || join(defaults, 'Plugins')),
     workspace: resolve(stored.workspace || join(defaults, 'Workspace')),
