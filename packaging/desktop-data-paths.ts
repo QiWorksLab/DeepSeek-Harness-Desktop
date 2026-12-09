@@ -40,7 +40,7 @@ export function configureDesktopDataPaths(): DesktopDataPaths | undefined {
   if (!existsSync(dataMap)) {
     if (existsSync(rootMap)) copyFileSync(rootMap, dataMap)
     else writeFileSync(dataMap,
-      `[paths]\\ncustom=0\\nplugins=${paths.plugins}\\nworkspace=${paths.workspace}\\nconfig=${paths.config}\\n`)
+      `[paths]\ncustom=0\nplugins=${paths.plugins}\nworkspace=${paths.workspace}\nconfig=${paths.config}\n`)
   }
   process.env.DSH_HOME = paths.config
   process.env.DSH_AGENTS_HOME = join(paths.config, 'Agents')
