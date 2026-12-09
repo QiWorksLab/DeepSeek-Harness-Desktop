@@ -81,10 +81,10 @@ const removeCustomData = [
   '  ReadINIStr $UnTarget "$INSTDIR\\install-paths.ini" "paths" "config"',
   '  Call un.RemoveData',
   'dshCustomDataDone:',
-].join('\\n')
+].join('\n')
 replaceOnce('apps/desktop/installer/uninstall.nsh',
-  '  ReadEnvStr $UnHome DSH_HOME\\n',
-  '  ReadEnvStr $UnHome DSH_HOME\\n' + removeCustomData + '\\n')
+  '  ReadEnvStr $UnHome DSH_HOME\n',
+  '  ReadEnvStr $UnHome DSH_HOME\n' + removeCustomData + '\n')
 replaceOnce('apps/desktop/scripts/installer-directories.nsh',
   'Function dshRollbackDirectories\n  SetOutPath $PLUGINSDIR\n',
   'Function dshRollbackDirectories\n  SetOutPath $PLUGINSDIR\n' +
