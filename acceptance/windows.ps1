@@ -86,7 +86,16 @@ try {
     if (Test-Path -LiteralPath $root) {
         $uninstall = @(Get-ChildItem -LiteralPath $root -Filter 'Uninstall*.exe' -File)
         if ($uninstall.Count -ne 1) { throw 'Expected exactly one installed uninstaller' }
-        Invoke-Installer $uninstall[0].FullName "/S _?=$root"
+        $cleanupLog = Join-Path $scratch 'uninstall-cleanup.log'
+        $env:DSH_UNINSTALL_DIAGNOSTICS = $cleanupLog
+        try {
+            Invoke-Installer $uninstall[0].FullName "/S _?=$root"
+        } finally {
+            Remove-Item Env:DSH_UNINSTALL_DIAGNOSTICS -ErrorAction SilentlyContinue
+        }
+        if (Test-Path -LiteralPath $cleanupLog) {
+            Copy-Item -LiteralPath $cleanupLog -Destination (Join-Path $Evidence 'uninstall-cleanup.log')
+        }
         # NSIS can return before the final filesystem cleanup is visible on ARM64
         # emulation. Poll the installed executable rather than treating a short delay
         # as an uninstall failure.
@@ -97,7 +106,10 @@ try {
         }
         if (Test-Path -LiteralPath $exePath) { throw 'Application executable survived uninstall' }
         if (Test-Path -LiteralPath (Join-Path $root 'Data')) { throw 'Default Data directory survived uninstall' }
-        if (Test-Path -LiteralPath $testHome) { throw 'Custom data directories survived uninstall' }
+        if (Test-Path -LiteralPath $testHome) {
+            $diagnostic = if (Test-Path -LiteralPath $cleanupLog) { Get-Content -Raw $cleanupLog } else { 'No native cleanup diagnostic was written.' }
+            throw "Custom data directories survived uninstall. Native cleanup results: $diagnostic"
+        }
         $summary.uninstall = $true
     }
     Save-Report
