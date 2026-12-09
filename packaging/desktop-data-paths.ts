@@ -31,9 +31,9 @@ export function configureDesktopDataPaths(): DesktopDataPaths | undefined {
   const dataMap = join(defaults, 'install-paths.ini')
   const stored = readPathMap(existsSync(rootMap) ? rootMap : dataMap)
   const paths = {
-    plugins: resolve(stored.plugins || join(defaults, 'Plugins')),
-    workspace: resolve(stored.workspace || join(defaults, 'Workspace')),
-    config: resolve(stored.config || join(defaults, 'Config')),
+    plugins: resolve(installRoot, stored.plugins || join(defaults, 'Plugins')),
+    workspace: resolve(installRoot, stored.workspace || join(defaults, 'Workspace')),
+    config: resolve(installRoot, stored.config || join(defaults, 'Config')),
   }
   for (const path of Object.values(paths)) mkdirSync(path, { recursive: true })
   process.env.DSH_HOME = paths.config
