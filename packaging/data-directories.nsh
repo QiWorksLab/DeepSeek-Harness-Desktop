@@ -13,6 +13,9 @@ Var DshDataConfigEdit
 Var DshDataPluginsBrowse
 Var DshDataWorkspaceBrowse
 Var DshDataConfigBrowse
+Var DshDataPluginsLabel
+Var DshDataWorkspaceLabel
+Var DshDataConfigLabel
 
 Function InstallerDataDirectories
   StrCpy $DshDataPlugins "$INSTDIR\Data\Plugins"
@@ -37,21 +40,21 @@ Function InstallerDataDirectories
     ${NSD_Check} $DshDataCheckbox
   ${EndIf}
   ${NSD_CreateLabel} 0 62u 100% 16u "插件目录"
-  Pop $0
+  Pop $DshDataPluginsLabel
   ${NSD_CreateText} 0 80u 78% 22u "$DshDataPlugins"
   Pop $DshDataPluginsEdit
   ${NSD_CreateButton} 80% 80u 20% 22u "浏览..."
   Pop $DshDataPluginsBrowse
   ${NSD_OnClick} $DshDataPluginsBrowse InstallerBrowsePlugins
   ${NSD_CreateLabel} 0 112u 100% 16u "工作区目录"
-  Pop $0
+  Pop $DshDataWorkspaceLabel
   ${NSD_CreateText} 0 130u 78% 22u "$DshDataWorkspace"
   Pop $DshDataWorkspaceEdit
   ${NSD_CreateButton} 80% 130u 20% 22u "浏览..."
   Pop $DshDataWorkspaceBrowse
   ${NSD_OnClick} $DshDataWorkspaceBrowse InstallerBrowseWorkspace
   ${NSD_CreateLabel} 0 162u 100% 16u "配置文件目录"
-  Pop $0
+  Pop $DshDataConfigLabel
   ${NSD_CreateText} 0 180u 78% 22u "$DshDataConfig"
   Pop $DshDataConfigEdit
   ${NSD_CreateButton} 80% 180u 20% 22u "浏览..."
@@ -65,6 +68,9 @@ FunctionEnd
 Function InstallerToggleDataPaths
   ${NSD_GetState} $DshDataCheckbox $DshDataCustom
   ${If} $DshDataCustom == ${BST_CHECKED}
+    ShowWindow $DshDataPluginsLabel 5
+    ShowWindow $DshDataWorkspaceLabel 5
+    ShowWindow $DshDataConfigLabel 5
     ShowWindow $DshDataPluginsEdit 5
     ShowWindow $DshDataWorkspaceEdit 5
     ShowWindow $DshDataConfigEdit 5
@@ -72,6 +78,9 @@ Function InstallerToggleDataPaths
     ShowWindow $DshDataWorkspaceBrowse 5
     ShowWindow $DshDataConfigBrowse 5
   ${Else}
+    ShowWindow $DshDataPluginsLabel 0
+    ShowWindow $DshDataWorkspaceLabel 0
+    ShowWindow $DshDataConfigLabel 0
     ShowWindow $DshDataPluginsEdit 0
     ShowWindow $DshDataWorkspaceEdit 0
     ShowWindow $DshDataConfigEdit 0
