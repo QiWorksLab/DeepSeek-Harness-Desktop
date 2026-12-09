@@ -96,8 +96,8 @@ try {
             Start-Sleep -Milliseconds 250
         }
         if (Test-Path -LiteralPath $exePath) { throw 'Application executable survived uninstall' }
-        if (!(Test-Path -LiteralPath (Join-Path $root 'Data\install-paths.ini'))) { throw 'User Data directory was removed by uninstall' }
-        if (!(Test-Path -LiteralPath (Join-Path $testHome '.credentials.yaml'))) { throw 'Custom configuration data was removed by uninstall' }
+        if (Test-Path -LiteralPath (Join-Path $root 'Data')) { throw 'Default Data directory survived uninstall' }
+        if (Test-Path -LiteralPath $testHome) { throw 'Custom data directories survived uninstall' }
         $summary.uninstall = $true
     }
     Save-Report
