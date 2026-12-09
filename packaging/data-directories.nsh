@@ -18,6 +18,9 @@ Var DshDataWorkspaceLabel
 Var DshDataConfigLabel
 
 Function InstallerDataDirectories
+  ${If} ${isUpdated}
+    Abort
+  ${EndIf}
   StrCpy $DshDataPlugins "$INSTDIR\Data\Plugins"
   StrCpy $DshDataWorkspace "$INSTDIR\Data\Workspace"
   StrCpy $DshDataConfig "$INSTDIR\Data\Config"
@@ -143,9 +146,6 @@ Function InstallerDataDirectoriesLeave
     StrCpy $DshDataConfig "$INSTDIR\Data\Config"
   ${EndIf}
   CreateDirectory "$INSTDIR\Data"
-  CreateDirectory "$DshDataPlugins"
-  CreateDirectory "$DshDataWorkspace"
-  CreateDirectory "$DshDataConfig"
   ClearErrors
   WriteINIStr "$PLUGINSDIR\install-paths.ini" "paths" "custom" "$DshDataCustom"
   WriteINIStr "$PLUGINSDIR\install-paths.ini" "paths" "plugins" "$DshDataPlugins"
