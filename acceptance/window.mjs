@@ -53,6 +53,8 @@ try {
   assert(main, 'Workspace did not render; window paths: ' + app.windows().map(p => p.url().split('?')[0]).join(', '))
   stages.push('workspace')
   for (const directory of Object.values(dataPaths)) await access(directory)
+  const retainedMap = await readFile(join(install, 'Data', 'install-paths.ini'), 'utf8')
+  assert(retainedMap.includes(`config=${dataPaths.config}`))
   assert.equal(await app.evaluate(({ app }) => app.getPath('userData')), home)
   assert.equal(await app.evaluate(() => process.env.DSH_HOME), home)
   assert.equal(await app.evaluate(() => process.env.DSH_DESKTOP_PLUGIN_DIR), dataPaths.plugins)
