@@ -7,6 +7,7 @@ import pefile
 
 root, output = map(Path, sys.argv[1:])
 records = []
+non_pe = []
 # Direct imports of these Win32 exports need Windows 11 or a newer server.
 # Delayed or dynamically resolved calls can have application fallbacks.
 newer = {"GetMachineTypeAttributes", "GetThreadSelectedCpuSetMasks", "SetThreadSelectedCpuSetMasks",
@@ -14,7 +15,11 @@ newer = {"GetMachineTypeAttributes", "GetThreadSelectedCpuSetMasks", "SetThreadS
 for file in root.rglob("*"):
     if file.suffix.lower() not in {".dll", ".exe", ".node", ".pyd"} or not file.is_file():
         continue
-    pe = pefile.PE(str(file), fast_load=True)
+    try:
+        pe = pefile.PE(str(file), fast_load=True)
+    except pefile.PEFormatError:
+        non_pe.append(file.relative_to(root).as_posix())
+        continue
     try:
         pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_IMPORT"]])
         imports = [i.name.decode("ascii", "replace") for row in getattr(pe, "DIRECTORY_ENTRY_IMPORT", [])
@@ -33,3 +38,5 @@ suspects = [r for r in records if r["newerDirectImports"] or r["subsystemVersion
 for row in suspects:
     print("Review minimum OS:", row)
 print(f"Indexed {len(records)} native files, {len(suspects)} require further OS review.")
+if non_pe:
+    print("Skipped non-PE files with executable/native suffixes:", *non_pe, sep="\\n  ")
