@@ -40,8 +40,7 @@ export async function startGateway(probes) {
       for await (const chunk of req) chunks.push(chunk)
       const body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
       assert.equal(body.model, model, 'The wire model ID changed')
-      const user = body.messages.filter(m => m.role === 'user').at(-1)
-      const prompt = JSON.stringify(user?.content)
+      const prompt = JSON.stringify(body.messages)
       if (prompt.includes('QA_FORCE_ERROR')) {
         rejected = true
         res.writeHead(401, { 'content-type': 'application/json' })
