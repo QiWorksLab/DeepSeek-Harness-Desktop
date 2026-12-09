@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { startGateway } from './gateway.mjs'
@@ -46,9 +46,7 @@ try {
   }
   assert(main, 'Workspace did not render; window paths: ' + app.windows().map(p => p.url().split('?')[0]).join(', '))
   stages.push('workspace')
-  for (const directory of Object.values(dataPaths)) {
-    await mkdir(directory, { recursive: true })
-  }
+  for (const directory of Object.values(dataPaths)) await access(directory)
   assert.equal(await app.evaluate(({ app }) => app.getPath('userData')), home)
   assert.equal(await app.evaluate(() => process.env.DSH_HOME), home)
   assert.equal(await app.evaluate(() => process.env.DSH_DESKTOP_PLUGIN_DIR), dataPaths.plugins)
