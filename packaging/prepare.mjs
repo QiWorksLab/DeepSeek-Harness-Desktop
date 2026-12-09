@@ -28,6 +28,31 @@ replaceOnce('apps/desktop/src/mandatory-update-policy.ts',
   "new URL(this.config.origin === 'https://raw.githubusercontent.com' ? '" + policyPath +
     "' : '/api/v0/check_client_update', this.config.origin)")
 const appDir = join(source, 'apps', 'desktop')
+copyFileSync(new URL('./desktop-data-paths.ts', import.meta.url),
+  join(appDir, 'src/desktop-data-paths.ts'))
+copyFileSync(new URL('./data-directories.nsh', import.meta.url),
+  join(appDir, 'installer/data-directories.nsh'))
+replaceOnce('apps/desktop/src/main.ts',
+  "import { resolveDesktopPaths } from './paths.ts'",
+  "import { resolveDesktopPaths } from './paths.ts'\nimport { configureDesktopDataPaths } from './desktop-data-paths.ts'")
+replaceOnce('apps/desktop/src/main.ts',
+  "let focusPrimaryWindow = (): void => {}",
+  "configureDesktopDataPaths()\n\nlet focusPrimaryWindow = (): void => {}")
+replaceOnce('apps/desktop/src/paths.ts',
+  "import { join } from 'node:path'",
+  "import { join, resolve } from 'node:path'")
+replaceOnce('apps/desktop/src/paths.ts',
+  "    profile: join(dshHome, 'profiles', 'desktop'),\n    lock: join(dshHome, 'profiles', 'desktop', 'lock'),",
+  "    profile: process.env.DSH_DESKTOP_PLUGIN_DIR ? resolve(process.env.DSH_DESKTOP_PLUGIN_DIR) : join(dshHome, 'profiles', 'desktop'),\n    lock: join(process.env.DSH_DESKTOP_PLUGIN_DIR ? resolve(process.env.DSH_DESKTOP_PLUGIN_DIR) : join(dshHome, 'profiles', 'desktop'), 'lock'),")
+replaceOnce('apps/desktop/src/host-process.ts',
+  "      cwd: this.projectDir,",
+  "      cwd: process.env.DSH_DESKTOP_WORKSPACE_DIR ?? this.projectDir,")
+replaceOnce('apps/desktop/scripts/installer.nsh',
+  '    !include "${INSTALLER_SOURCE_DIR}\\pages.nsh"\n    !include "${INSTALLER_SOURCE_DIR}\\lifecycle.nsh"',
+  '    !include "${INSTALLER_SOURCE_DIR}\\pages.nsh"\n    !include "${INSTALLER_SOURCE_DIR}\\lifecycle.nsh"\n    !include "${INSTALLER_SOURCE_DIR}\\data-directories.nsh"')
+replaceOnce('apps/desktop/scripts/installer.nsh',
+  '  Page custom InstallerWelcome InstallerWelcomeLeave',
+  '  Page custom InstallerWelcome InstallerWelcomeLeave\n  Page custom InstallerDataDirectories InstallerDataDirectoriesLeave')
 const template = readFileSync(join(appDir, '.env.windows.example'), 'utf8')
 const settings = {
   DSH_DESKTOP_APP_ID: 'io.github.agent-qingjiu.dshdesktop.preview',
