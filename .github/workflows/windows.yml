@@ -7,7 +7,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [main]
+    branches: [main, feature/data-directory-layout]
     tags: ['v*']
 
 permissions:
