@@ -111,15 +111,16 @@ const removeCustomData = [
 replaceOnce('apps/desktop/installer/uninstall.nsh',
   '  ReadEnvStr $UnHome DSH_HOME\n',
   '  ReadEnvStr $UnHome DSH_HOME\n' + removeCustomData + '\n')
-replaceOnce('apps/desktop/installer/uninstall.nsh',
-  "  System::Call '$PLUGINSDIR\\\\window-frame.dll::UninstallRemoveData(w \\"$UnTarget\\", w \\"$INSTDIR\\", w \\"$UnHome\\") ?c'\\n",
-  "  System::Call '$PLUGINSDIR\\\\window-frame.dll::UninstallRemoveData(w \\"$UnTarget\\", w \\"$INSTDIR\\", w \\"$UnHome\\") i.r4 ?c'\\n" +
-  '  ReadEnvStr $R5 DSH_UNINSTALL_DIAGNOSTICS\\n' +
-  '  StrCmp $R5 "" dshNoCleanupDiagnostic\\n' +
-  '  FileOpen $R6 "$R5" a\\n' +
-  '  FileWrite $R6 "$UnTarget|$R4$\\r$\\n"\\n' +
-  '  FileClose $R6\\n' +
-  'dshNoCleanupDiagnostic:\\n')
+const nativeRemoveCall = String.raw`  System::Call '$PLUGINSDIR\window-frame.dll::UninstallRemoveData(w "$UnTarget", w "$INSTDIR", w "$UnHome") ?c'` + '\n'
+const nativeRemoveCallWithResult = String.raw`  System::Call '$PLUGINSDIR\window-frame.dll::UninstallRemoveData(w "$UnTarget", w "$INSTDIR", w "$UnHome") i.r4 ?c'` + '\n'
+replaceOnce('apps/desktop/installer/uninstall.nsh', nativeRemoveCall,
+  nativeRemoveCallWithResult +
+  '  ReadEnvStr $R5 DSH_UNINSTALL_DIAGNOSTICS\n' +
+  '  StrCmp $R5 "" dshNoCleanupDiagnostic\n' +
+  '  FileOpen $R6 "$R5" a\n' +
+  String.raw`  FileWrite $R6 "$UnTarget|$R4$\r$\n"` + '\n' +
+  '  FileClose $R6\n' +
+  'dshNoCleanupDiagnostic:\n')
 replaceOnce('apps/desktop/scripts/installer-directories.nsh',
   'Function dshRollbackDirectories\n  SetOutPath $PLUGINSDIR\n',
   'Function dshRollbackDirectories\n  SetOutPath $PLUGINSDIR\n' +
