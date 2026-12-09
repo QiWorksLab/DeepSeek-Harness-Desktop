@@ -68,7 +68,7 @@ replaceOnce('apps/desktop/scripts/installer-directories.nsh',
     '      ${EndIf}\n' +
     '    ${EndIf}\n  ${Else}')
 const preserveInstallData = [
-  'IfFileExists "$INSTDIR\\Data\\*.*" preserveData removeApplication',
+  'IfFileExists "$INSTDIR\\Data\\install-paths.ini" preserveData removeApplication',
   'preserveData:',
   '  ClearErrors',
   '  Rename "$INSTDIR\\Data" "$INSTDIR.__data_preserved"',
