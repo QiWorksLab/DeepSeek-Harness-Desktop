@@ -107,10 +107,10 @@ const removeCustomData = [
   '  Call un.RemoveData',
   '  StrCpy $UnHome $R3',
   'dshCustomDataDone:',
-].join('\\n')
+].join('\n')
 replaceOnce('apps/desktop/installer/uninstall.nsh',
-  '  ReadEnvStr $UnHome DSH_HOME\\n',
-  '  ReadEnvStr $UnHome DSH_HOME\\n' + removeCustomData + '\\n')
+  '  ReadEnvStr $UnHome DSH_HOME\n',
+  '  ReadEnvStr $UnHome DSH_HOME\n' + removeCustomData + '\n')
 replaceOnce('apps/desktop/scripts/installer-directories.nsh',
   'Function dshRollbackDirectories\n  SetOutPath $PLUGINSDIR\n',
   'Function dshRollbackDirectories\n  SetOutPath $PLUGINSDIR\n' +
