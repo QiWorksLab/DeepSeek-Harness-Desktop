@@ -55,7 +55,7 @@ export async function startGateway(probes) {
         answer(res, 'RESUMED ' + probes[0].expected)
         return
       }
-      assert(prompt.includes('QA_FIRST'))
+      assert(prompt.includes('QA_FIRST'), 'Unexpected request before QA_FIRST: ' + prompt.slice(0, 600))
       // Verify what the model actually receives back at the HTTP boundary.
       for (const result of body.messages.filter(m => m.role === 'tool')) {
         const probe = calls.find(c => c.id === result.tool_call_id)
