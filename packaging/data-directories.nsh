@@ -73,12 +73,16 @@ pathsLoaded:
   Pop $DshDataConfigBrowse
   ${NSD_OnClick} $DshDataConfigBrowse InstallerBrowseConfig
   ${NSD_OnClick} $DshDataCheckbox InstallerToggleDataPaths
-  Call InstallerToggleDataPaths
+  Call InstallerRenderDataPaths
   nsDialogs::Show
 FunctionEnd
 
 Function InstallerToggleDataPaths
   Pop $0
+  Call InstallerRenderDataPaths
+FunctionEnd
+
+Function InstallerRenderDataPaths
   ${NSD_GetState} $DshDataCheckbox $DshDataCustom
   ${If} $DshDataCustom == ${BST_CHECKED}
     ShowWindow $DshDataPluginsLabel 5
