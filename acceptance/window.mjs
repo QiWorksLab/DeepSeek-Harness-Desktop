@@ -45,9 +45,36 @@ try {
   }
   assert(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some(w => w.isVisible())))
   await main.screenshot({ path: join(evidence,'workspace.png') })
-  const openSettings = main.locator('button[aria-label*="settings" i], button[title*="settings" i]').first()
-  if (await openSettings.isVisible()) await openSettings.click()
-  else await main.keyboard.press('Control+,')
+  // Windows application-menu accelerators are not reliably delivered by Playwright
+  // to Electron's native menu on hosted runners. Invoke the actual menu item's callback
+  // through Electron, then wait for the settings surface to render.
+  const settingsVisible = async () =>
+    main.getByText('Add model provider', { exact: true }).isVisible().catch(() => false) ||
+    main.getByText('General', { exact: true }).isVisible().catch(() => false)
+  if (!await settingsVisible()) {
+    const opened = await app.evaluate(({ Menu, BrowserWindow }) => {
+      const menu = Menu.getApplicationMenu()
+      const find = items => {
+        for (const item of items || []) {
+          if (/^settings(?:…|\.\.\.)?$/i.test(item.label || '') && typeof item.click === 'function') return item
+          const nested = find(item.submenu?.items)
+          if (nested) return nested
+        }
+        return null
+      }
+      const item = find(menu?.items)
+      if (!item) return false
+      item.click(item, BrowserWindow.getFocusedWindow(), {})
+      return true
+    })
+    if (!opened) {
+      const openSettings = main.locator('button[aria-label*="settings" i], button[title*="settings" i]').first()
+      if (await openSettings.isVisible()) await openSettings.click()
+      else await main.keyboard.press('Control+,')
+    }
+    const deadline = Date.now() + 15000
+    while (!await settingsVisible() && Date.now() < deadline) await delay(200)
+  }
   if (!(await main.getByText('Add model provider', { exact: true }).isVisible())) {
     await main.getByText('Models', { exact: true }).first().click()
   }
