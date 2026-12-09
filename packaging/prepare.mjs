@@ -67,26 +67,28 @@ replaceOnce('apps/desktop/scripts/installer-directories.nsh',
     '        Return\n' +
     '      ${EndIf}\n' +
     '    ${EndIf}\n  ${Else}')
+const preserveInstallData = [
+  'IfFileExists "$INSTDIR\\Data\\*.*" preserveData removeApplication',
+  'preserveData:',
+  '  ClearErrors',
+  '  Rename "$INSTDIR\\Data" "$INSTDIR.__data_preserved"',
+  '  IfErrors uninstallDataFailed',
+  '  RMDir /r "\\\\?\\$INSTDIR"',
+  '  CreateDirectory "$INSTDIR"',
+  '  Rename "$INSTDIR.__data_preserved" "$INSTDIR\\Data"',
+  '  IfErrors uninstallDataFailed',
+  '  Goto uninstallDataDone',
+  'removeApplication:',
+  '  RMDir /r "\\\\?\\$INSTDIR"',
+  '  Goto uninstallDataDone',
+  'uninstallDataFailed:',
+  '  MessageBox MB_OK|MB_ICONEXCLAMATION "User data was preserved but could not be restored to the installation folder."',
+  '  Abort',
+  'uninstallDataDone:',
+].join('\\n')
 replaceOnce('apps/desktop/scripts/windows-directory-installer.mjs',
-  `  return replaceOnce(normalized.slice(0, start) + normalized.slice(end), 'RMDir /r $INSTDIR', 'RMDir /r "\\\\?\\$INSTDIR"')`,
-  `  return replaceOnce(normalized.slice(0, start) + normalized.slice(end), 'RMDir /r $INSTDIR',
-    'IfFileExists "$INSTDIR\\Data\\*.*" preserveData removeApplication\\n' +
-    'preserveData:\\n' +
-    '  ClearErrors\\n' +
-    '  Rename "$INSTDIR\\Data" "$INSTDIR.__data_preserved"\\n' +
-    '  IfErrors uninstallDataFailed\\n' +
-    '  RMDir /r "\\\\?\\$INSTDIR"\\n' +
-    '  CreateDirectory "$INSTDIR"\\n' +
-    '  Rename "$INSTDIR.__data_preserved" "$INSTDIR\\Data"\\n' +
-    '  IfErrors uninstallDataFailed\\n' +
-    '  Goto uninstallDataDone\\n' +
-    'removeApplication:\\n' +
-    '  RMDir /r "\\\\?\\$INSTDIR"\\n' +
-    '  Goto uninstallDataDone\\n' +
-    'uninstallDataFailed:\\n' +
-    '  MessageBox MB_OK|MB_ICONEXCLAMATION "User data was preserved but could not be restored to the installation folder."\\n' +
-    '  Abort\\n' +
-    'uninstallDataDone:')`)
+  String.raw`  return replaceOnce(normalized.slice(0, start) + normalized.slice(end), 'RMDir /r $INSTDIR', 'RMDir /r "\\\\?\\$INSTDIR"')`,
+  `  return replaceOnce(normalized.slice(0, start) + normalized.slice(end), 'RMDir /r $INSTDIR', ${JSON.stringify(preserveInstallData)})`)
 replaceOnce('apps/desktop/scripts/installer-directories.nsh',
   'Function dshRollbackDirectories\n  SetOutPath $PLUGINSDIR\n',
   'Function dshRollbackDirectories\n  SetOutPath $PLUGINSDIR\n' +
