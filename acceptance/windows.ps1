@@ -40,9 +40,9 @@ try {
     if (!(Test-Path -LiteralPath (Join-Path $root 'Data\install-paths.ini') -PathType Leaf)) { throw 'Installer did not persist the Data path map' }
     $defaultMap = Get-Content (Join-Path $root 'Data\install-paths.ini') -Raw
     foreach ($name in @('Plugins','Workspace','Config')) {
-        $expectedPath = [IO.Path]::GetFullPath((Join-Path $root "Data\\$name"))
+        $expectedPath = [IO.Path]::GetFullPath((Join-Path (Join-Path $root 'Data') $name))
         if ($defaultMap -notmatch [regex]::Escape("$($name.ToLowerInvariant())=$expectedPath")) {
-            throw "Installer did not configure the default Data\\$name directory"
+            throw "Installer did not configure the default Data directory: $name"
         }
     }
     foreach ($file in @('resources/app.asar','resources/runtime/cli/bin/dsh.cmd',
