@@ -36,10 +36,16 @@ try {
       if (page.url().includes('welcome.html')) {
         if (await clickIfVisible(page.locator('#api-key'))) stages.push('welcome')
         if (await clickIfVisible(page.locator('#skip-key'))) stages.push('skip')
-      } else if (/^https?:\/\/(?:127\.0\.0\.1|localhost)(?::|\/)/.test(page.url()) &&
-                 await page.locator('body').innerText().then(t => t.trim().length > 15)) {
-        main = page
-        break
+      } else {
+        const rendered = await page.locator('body').innerText().then(t => t.trim().length > 15).catch(() => false)
+        if (!rendered) continue
+        const visible = await page.evaluate(() => document.visibilityState).catch(() => 'hidden')
+        if (visible !== 'visible') continue
+        if (page.url().startsWith('dsh-app://') ||
+            /^https?:\/\/(?:127\.0\.0\.1|localhost)(?::|\/)/.test(page.url())) {
+          main = page
+          break
+        }
       }
     }
     if (!main) await delay(450)
