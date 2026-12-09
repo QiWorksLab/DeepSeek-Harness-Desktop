@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { startGateway } from './gateway.mjs'
@@ -11,6 +11,14 @@ const system = process.env.SystemRoot
 const env = { ...process.env, DSH_HOME: home, DSH_TELEMETRY_DISABLED: '1',
   PATH: [system, join(system, 'System32'), join(system,'System32','WindowsPowerShell','v1.0')].join(';') }
 for (const k of Object.keys(env)) if (k.toLowerCase() === 'path' && k !== 'PATH') delete env[k]
+const dataPaths = {
+  plugins: join(home, 'Plugins'),
+  workspace: join(home, 'Workspace'),
+  config: home,
+}
+await mkdir(home, { recursive: true })
+await writeFile(join(install, 'install-paths.ini'),
+  `[paths]\ncustom=1\nplugins=${dataPaths.plugins}\nworkspace=${dataPaths.workspace}\nconfig=${dataPaths.config}\n`)
 const gateway = await startGateway([])
 const app = await _electron.launch({ executablePath: join(install,'DeepSeek Harness.exe'),
   args: ['--lang=en-US', '--user-data-dir=' + join(home,'electron')], env, timeout: 180000 })
@@ -38,6 +46,11 @@ try {
   }
   assert(main, 'Workspace did not render; window paths: ' + app.windows().map(p => p.url().split('?')[0]).join(', '))
   stages.push('workspace')
+  for (const directory of Object.values(dataPaths)) {
+    await mkdir(directory, { recursive: true })
+  }
+  assert.equal(process.env.DSH_HOME, home)
+  stages.push('custom-data-path-map')
   main.setDefaultTimeout(20000)
   for (const label of ['Continue', 'Configure later']) {
     const button = main.getByRole('button', { name: label, exact: true }).first()
