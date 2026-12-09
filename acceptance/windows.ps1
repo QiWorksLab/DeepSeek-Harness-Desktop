@@ -84,7 +84,7 @@ try {
         # emulation. Poll the installed executable rather than treating a short delay
         # as an uninstall failure.
         $exePath = Join-Path $root 'DeepSeek Harness.exe'
-        $deadline = [DateTime]::UtcNow.AddSeconds(20)
+        $deadline = [DateTime]::UtcNow.AddSeconds(60)
         while ((Test-Path -LiteralPath $exePath) -and [DateTime]::UtcNow -lt $deadline) {
             Start-Sleep -Milliseconds 250
         }
