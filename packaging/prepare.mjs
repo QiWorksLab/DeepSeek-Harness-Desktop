@@ -85,7 +85,7 @@ const preserveInstallData = [
   '  MessageBox MB_OK|MB_ICONEXCLAMATION "User data was preserved but could not be restored to the installation folder."',
   '  Abort',
   'uninstallDataDone:',
-].join('\\n')
+].join('\n')
 replaceOnce('apps/desktop/scripts/windows-directory-installer.mjs',
   String.raw`  return replaceOnce(normalized.slice(0, start) + normalized.slice(end), 'RMDir /r $INSTDIR', 'RMDir /r "\\\\?\\$INSTDIR"')`,
   `  return replaceOnce(normalized.slice(0, start) + normalized.slice(end), 'RMDir /r $INSTDIR', ${JSON.stringify(preserveInstallData)})`)
