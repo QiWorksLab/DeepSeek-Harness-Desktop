@@ -25,20 +25,20 @@ Function InstallerDataDirectories
   StrCpy $DshDataWorkspace "$INSTDIR\Data\Workspace"
   StrCpy $DshDataConfig "$INSTDIR\Data\Config"
   StrCpy $DshDataCustom "0"
-  IfFileExists "$INSTDIR\install-paths.ini" loadRootPaths loadDataPaths
-loadRootPaths:
+  IfFileExists "$INSTDIR\install-paths.ini" dshLoadRootPaths dshLoadDataPaths
+dshLoadRootPaths:
   ReadINIStr $DshDataCustom "$INSTDIR\install-paths.ini" "paths" "custom"
   ReadINIStr $DshDataPlugins "$INSTDIR\install-paths.ini" "paths" "plugins"
   ReadINIStr $DshDataWorkspace "$INSTDIR\install-paths.ini" "paths" "workspace"
   ReadINIStr $DshDataConfig "$INSTDIR\install-paths.ini" "paths" "config"
-  Goto pathsLoaded
-loadDataPaths:
-  IfFileExists "$INSTDIR\Data\install-paths.ini" 0 pathsLoaded
+  Goto dshPathsLoaded
+dshLoadDataPaths:
+  IfFileExists "$INSTDIR\Data\install-paths.ini" 0 dshPathsLoaded
   ReadINIStr $DshDataCustom "$INSTDIR\Data\install-paths.ini" "paths" "custom"
   ReadINIStr $DshDataPlugins "$INSTDIR\Data\install-paths.ini" "paths" "plugins"
   ReadINIStr $DshDataWorkspace "$INSTDIR\Data\install-paths.ini" "paths" "workspace"
   ReadINIStr $DshDataConfig "$INSTDIR\Data\install-paths.ini" "paths" "config"
-pathsLoaded:
+dshPathsLoaded:
   nsDialogs::Create 1018
   Pop $0
   ${If} $0 == error
