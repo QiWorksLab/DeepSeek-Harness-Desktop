@@ -78,6 +78,7 @@ pathsLoaded:
 FunctionEnd
 
 Function InstallerToggleDataPaths
+  Pop $0
   ${NSD_GetState} $DshDataCheckbox $DshDataCustom
   ${If} $DshDataCustom == ${BST_CHECKED}
     ShowWindow $DshDataPluginsLabel 5
@@ -103,6 +104,7 @@ Function InstallerToggleDataPaths
 FunctionEnd
 
 Function InstallerBrowsePlugins
+  Pop $0
   nsDialogs::SelectFolderDialog "选择插件目录" "$DshDataPlugins"
   Pop $0
   ${If} $0 != error
@@ -111,6 +113,7 @@ Function InstallerBrowsePlugins
 FunctionEnd
 
 Function InstallerBrowseWorkspace
+  Pop $0
   nsDialogs::SelectFolderDialog "选择工作区目录" "$DshDataWorkspace"
   Pop $0
   ${If} $0 != error
@@ -119,6 +122,7 @@ Function InstallerBrowseWorkspace
 FunctionEnd
 
 Function InstallerBrowseConfig
+  Pop $0
   nsDialogs::SelectFolderDialog "选择配置文件目录" "$DshDataConfig"
   Pop $0
   ${If} $0 != error
