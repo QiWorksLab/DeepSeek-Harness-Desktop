@@ -49,7 +49,10 @@ try {
   for (const directory of Object.values(dataPaths)) {
     await mkdir(directory, { recursive: true })
   }
-  assert.equal(process.env.DSH_HOME, home)
+  assert.equal(await app.evaluate(({ app }) => app.getPath('userData')), home)
+  assert.equal(await app.evaluate(() => process.env.DSH_HOME), home)
+  assert.equal(await app.evaluate(() => process.env.DSH_DESKTOP_PLUGIN_DIR), dataPaths.plugins)
+  assert.equal(await app.evaluate(() => process.env.DSH_DESKTOP_WORKSPACE_DIR), dataPaths.workspace)
   stages.push('custom-data-path-map')
   main.setDefaultTimeout(20000)
   for (const label of ['Continue', 'Configure later']) {
