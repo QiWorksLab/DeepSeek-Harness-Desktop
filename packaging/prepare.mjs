@@ -67,28 +67,24 @@ replaceOnce('apps/desktop/scripts/installer-directories.nsh',
     '        Return\n' +
     '      ${EndIf}\n' +
     '    ${EndIf}\n  ${Else}')
-const preserveInstallData = [
-  'IfFileExists "$INSTDIR\\Data\\install-paths.ini" dshPreserveInstallData dshRemoveApplication',
-  'dshPreserveInstallData:',
-  '  ClearErrors',
-  '  System::Call \'kernel32::MoveFileExW(w "$INSTDIR\\Data", w "$INSTDIR.__data_preserved", i 0) i.r0\'',
-  '  StrCmp $0 0 dshUninstallDataFailed',
-  '  RMDir /r "\\\\?\\$INSTDIR"',
-  '  CreateDirectory "$INSTDIR"',
-  '  System::Call \'kernel32::MoveFileExW(w "$INSTDIR.__data_preserved", w "$INSTDIR\\Data", i 0) i.r0\'',
-  '  StrCmp $0 0 dshUninstallDataFailed',
-  '  Goto dshUninstallDataDone',
-  'dshRemoveApplication:',
-  '  RMDir /r "\\\\?\\$INSTDIR"',
-  '  Goto dshUninstallDataDone',
-  'dshUninstallDataFailed:',
-  '  MessageBox MB_OK|MB_ICONEXCLAMATION "User data was preserved but could not be restored to the installation folder."',
-  '  Abort',
-  'dshUninstallDataDone:',
-].join('\n')
-replaceOnce('apps/desktop/scripts/windows-directory-installer.mjs',
-  String.raw`  return replaceOnce(normalized.slice(0, start) + normalized.slice(end), 'RMDir /r $INSTDIR', 'RMDir /r "\\\\?\\$INSTDIR"')`,
-  `  return replaceOnce(normalized.slice(0, start) + normalized.slice(end), 'RMDir /r $INSTDIR', ${JSON.stringify(preserveInstallData)})`)
+// Remove installer-selected external data roots during a full uninstall. The native helper
+// rejects unsafe roots, the installation root and reparse-point traversal.
+const removeCustomData = [
+  '  IfFileExists "$INSTDIR\\install-paths.ini" 0 dshCustomDataDone',
+  '  ReadINIStr $R2 "$INSTDIR\\install-paths.ini" "paths" "custom"',
+  '  StrCmp $R2 "1" 0 dshCustomDataDone',
+  '  StrCpy $UnHome ""',
+  '  ReadINIStr $UnTarget "$INSTDIR\\install-paths.ini" "paths" "plugins"',
+  '  Call un.RemoveData',
+  '  ReadINIStr $UnTarget "$INSTDIR\\install-paths.ini" "paths" "workspace"',
+  '  Call un.RemoveData',
+  '  ReadINIStr $UnTarget "$INSTDIR\\install-paths.ini" "paths" "config"',
+  '  Call un.RemoveData',
+  'dshCustomDataDone:',
+].join('\\n')
+replaceOnce('apps/desktop/installer/uninstall.nsh',
+  '  ReadEnvStr $UnHome DSH_HOME\\n',
+  '  ReadEnvStr $UnHome DSH_HOME\\n' + removeCustomData + '\\n')
 replaceOnce('apps/desktop/scripts/installer-directories.nsh',
   'Function dshRollbackDirectories\n  SetOutPath $PLUGINSDIR\n',
   'Function dshRollbackDirectories\n  SetOutPath $PLUGINSDIR\n' +
