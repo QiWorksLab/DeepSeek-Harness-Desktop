@@ -37,6 +37,7 @@ try {
     Invoke-Installer $setup "/S /D=$root"
     $exe = Join-Path $root 'DeepSeek Harness.exe'
     if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Installed Electron executable missing' }
+    if (!(Test-Path -LiteralPath (Join-Path $root 'Data\install-paths.ini') -PathType Leaf)) { throw 'Installer did not persist the Data path map' }
     foreach ($file in @('resources/app.asar','resources/runtime/cli/bin/dsh.cmd',
             'resources/licenses/LICENSE','resources/licenses/THIRD_PARTY_NOTICES.md')) {
         if (!(Test-Path -LiteralPath (Join-Path $root $file) -PathType Leaf)) { throw "Missing $file" }
