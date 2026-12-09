@@ -39,4 +39,4 @@ for row in suspects:
     print("Review minimum OS:", row)
 print(f"Indexed {len(records)} native files, {len(suspects)} require further OS review.")
 if non_pe:
-    print("Skipped non-PE files with executable/native suffixes:", *non_pe, sep="\\n  ")
+    print("Skipped non-PE files with executable/native suffixes:", *non_pe, sep="\n  ")
