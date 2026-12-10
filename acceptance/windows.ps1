@@ -86,6 +86,13 @@ try {
     if (Test-Path -LiteralPath $root) {
         $uninstall = @(Get-ChildItem -LiteralPath $root -Filter 'Uninstall*.exe' -File)
         if ($uninstall.Count -ne 1) { throw 'Expected exactly one installed uninstaller' }
+        # Always exercise the custom-path uninstall contract, even if an earlier UI smoke test failed.
+        $customPlugins = Join-Path $testHome 'Plugins'
+        $customWorkspace = Join-Path $testHome 'Workspace'
+        $customConfig = $testHome
+        New-Item -ItemType Directory -Force $customPlugins,$customWorkspace,$customConfig | Out-Null
+        $customMap = "[paths]`ncustom=1`nplugins=$customPlugins`nworkspace=$customWorkspace`nconfig=$customConfig`n"
+        [IO.File]::WriteAllText((Join-Path $root 'install-paths.ini'), $customMap, [Text.UTF8Encoding]::new($false))
         $cleanupLog = Join-Path $scratch 'uninstall-cleanup.log'
         $env:DSH_UNINSTALL_DIAGNOSTICS = $cleanupLog
         try {
