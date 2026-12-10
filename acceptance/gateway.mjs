@@ -41,6 +41,12 @@ export async function startGateway(probes) {
       const body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
       assert.equal(body.model, model, 'The wire model ID changed')
       const prompt = JSON.stringify(body.messages)
+      // The desktop-window smoke test uses this server only to verify provider
+      // discovery and credential persistence. It does not run the CLI tool contract.
+      if (probes.length === 0) {
+        answer(res, 'OK')
+        return
+      }
       if (prompt.includes('QA_FORCE_ERROR')) {
         rejected = true
         res.writeHead(401, { 'content-type': 'application/json' })
