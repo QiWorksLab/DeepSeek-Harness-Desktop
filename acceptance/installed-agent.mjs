@@ -64,9 +64,16 @@ try {
   const session = first.find(e => e.type === 'session')?.sessionId
   assert(session)
   assert.equal(first.find(e => e.type === 'final')?.text, 'VERIFIED ' + nonce)
+  const observedToolCalls = first.filter(e => e.type === 'tool_call')
   for (const [index, c] of gateway.calls.entries()) {
-    const event = first.find(e => e.type === 'tool_call' && e.tool === 'read' && e.input?.file_path === c.file)
-    assert(event, 'No real execution event for probe ' + index)
+    const event = observedToolCalls.find(e => e.tool === 'read' && e.input?.file_path === c.file)
+    if (!event) {
+      throw new Error('No real execution event for probe ' + index + ': ' + JSON.stringify({
+        expected: gateway.calls.map(call => ({ file: call.file, id: call.id, tool: call.name })),
+        observed: observedToolCalls.map(call => ({ tool: call.tool, input: call.input, callId: call.callId })),
+        results: first.filter(e => e.type === 'tool_result').map(result => ({ callId: result.callId, status: result.status })),
+      }))
+    }
     const result = first.find(e => e.type === 'tool_result' && e.callId === event.callId)
     assert.equal(result?.status, c.missing ? 'error' : 'completed')
   }
