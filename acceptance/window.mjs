@@ -90,11 +90,32 @@ try {
   // The Windows workspace exposes Settings from the lower sidebar More menu.
   // The application menu contains only hidden accelerators on this platform.
   const moreButtons = main.getByRole('button', { name: 'More', exact: true })
-  assert(await moreButtons.count() > 0, 'Workspace More menu button is missing')
-  await moreButtons.last().click()
+  const moreCount = await moreButtons.count()
+  assert(moreCount > 0, 'Workspace More menu button is missing')
   const settingsItem = main.getByText('Settings', { exact: true }).last()
-  await settingsItem.waitFor({ state: 'visible', timeout: 15000 })
-  await settingsItem.click()
+  let settingsOpened = false
+  for (let index = moreCount - 1; index >= 0 && !settingsOpened; index--) {
+    const more = moreButtons.nth(index)
+    if (!await more.isVisible().catch(() => false)) continue
+    await more.click()
+    const deadline = Date.now() + 2500
+    while (!await settingsItem.isVisible().catch(() => false) && Date.now() < deadline) await delay(100)
+    if (await settingsItem.isVisible().catch(() => false)) {
+      await settingsItem.click()
+      settingsOpened = true
+    } else {
+      await main.keyboard.press('Escape').catch(() => {})
+    }
+  }
+  if (!settingsOpened) {
+    const controls = await main.locator('button').evaluateAll(buttons => buttons.map(button => ({
+      text: (button.innerText || '').trim(), ariaLabel: button.getAttribute('aria-label'),
+      title: button.getAttribute('title'), haspopup: button.getAttribute('aria-haspopup'),
+    })))
+    throw new Error('Settings entry missing from workspace More menus. Body=' +
+      (await main.locator('body').innerText().catch(() => '')).slice(0, 2400) +
+      '; buttons=' + JSON.stringify(controls))
+  }
   const settingsDialog = main.locator('[data-shortcut-modal="settings"]')
   await settingsDialog.waitFor({ state: 'visible', timeout: 30000 })
   const modelsSection = settingsDialog.getByRole('button', { name: 'Models', exact: true })
