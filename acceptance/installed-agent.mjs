@@ -43,7 +43,10 @@ async function run(prompt, extra = [], expectError = false) {
   child.stdout.on('data', data => { out += data.toString() })
   child.stderr.on('data', data => { err += data.toString() })
   const code = await new Promise((ok, fail) => { child.once('error', fail); child.once('close', ok) })
-  gateway.check()
+  try { gateway.check() } catch (error) {
+    const diagnostic = (err + '\\n' + out).replaceAll(gateway.key, '[redacted]').slice(-6000)
+    throw new Error(error.message + '\\nCLI exit=' + code + '\\nCLI output:\\n' + diagnostic)
+  }
   if ((code === 0) === expectError || code === null) {
     const diagnostic = (err + '\n' + out).replaceAll(gateway.key, '[redacted]').slice(-3000)
     throw new Error('Installed CLI returned ' + code + ': ' + diagnostic)
