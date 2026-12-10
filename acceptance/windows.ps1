@@ -109,6 +109,16 @@ try {
             })
         } while ($remaining.Count -gt 0 -and [DateTime]::UtcNow -lt $processDeadline)
         if ($remaining.Count -gt 0) { throw 'Application processes remained alive before uninstall' }
+        $processSnapshot = @(Get-CimInstance Win32_Process | Where-Object {
+            $_.Name -like 'DeepSeek*' -or ($_.ExecutablePath -and
+                $_.ExecutablePath.StartsWith($root.TrimEnd([char]92) + [char]92, [StringComparison]::OrdinalIgnoreCase))
+        } | Select-Object ProcessId, Name, ExecutablePath, CommandLine)
+        [ordered]@{
+            installRoot = $root
+            matchedBeforeClose = @($ownedProcesses | Select-Object ProcessId, Name, ExecutablePath)
+            remainingUnderInstallRoot = @($remaining | Select-Object ProcessId, Name, ExecutablePath)
+            relatedProcesses = $processSnapshot
+        } | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $Evidence 'uninstall-processes.json') -Encoding utf8
         # Always exercise the custom-path uninstall contract, even if an earlier UI smoke test failed.
         $customPlugins = Join-Path $testHome 'Plugins'
         $customWorkspace = Join-Path $testHome 'Workspace'
