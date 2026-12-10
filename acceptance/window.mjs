@@ -65,7 +65,17 @@ try {
     const button = main.getByRole('button', { name: label, exact: true }).first()
     if (await button.isVisible()) await button.click()
   }
-  assert(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some(w => w.isVisible())))
+  const visibleDeadline = Date.now() + 10000
+  let visibleWindow = false
+  while (!visibleWindow && Date.now() < visibleDeadline) {
+    visibleWindow = await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows().some(w => !w.isDestroyed() && w.isVisible()))
+    if (!visibleWindow) await delay(200)
+  }
+  assert(visibleWindow, 'Workspace renderer loaded but no native Electron window became visible: ' +
+    JSON.stringify(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map(w => ({
+      visible: w.isVisible(), minimized: w.isMinimized(), url: w.webContents.getURL().split('?')[0],
+    })))) )
   await main.screenshot({ path: join(evidence,'workspace.png') })
   // Windows application-menu accelerators are not reliably delivered by Playwright
   // to Electron's native menu on hosted runners. Invoke the actual menu item's callback
