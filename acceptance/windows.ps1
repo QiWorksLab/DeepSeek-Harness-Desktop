@@ -92,7 +92,7 @@ try {
         $ownedProcesses = @(Get-CimInstance Win32_Process | Where-Object {
             $_.ExecutablePath -and (
                 $_.ExecutablePath.Equals($exe, [StringComparison]::OrdinalIgnoreCase) -or
-                $_.ExecutablePath.StartsWith($root.TrimEnd('\\') + '\\', [StringComparison]::OrdinalIgnoreCase)
+                $_.ExecutablePath.StartsWith($root.TrimEnd([char]92) + [char]92, [StringComparison]::OrdinalIgnoreCase)
             )
         })
         foreach ($owned in $ownedProcesses) {
@@ -104,7 +104,7 @@ try {
             $remaining = @(Get-CimInstance Win32_Process | Where-Object {
                 $_.ExecutablePath -and (
                     $_.ExecutablePath.Equals($exe, [StringComparison]::OrdinalIgnoreCase) -or
-                    $_.ExecutablePath.StartsWith($root.TrimEnd('\\') + '\\', [StringComparison]::OrdinalIgnoreCase)
+                    $_.ExecutablePath.StartsWith($root.TrimEnd([char]92) + [char]92, [StringComparison]::OrdinalIgnoreCase)
                 )
             })
         } while ($remaining.Count -gt 0 -and [DateTime]::UtcNow -lt $processDeadline)
