@@ -89,33 +89,14 @@ try {
   // through Electron, then wait for the settings surface to render.
   // The Windows workspace exposes Settings from the lower sidebar More menu.
   // The application menu contains only hidden accelerators on this platform.
-  const moreButtons = main.getByRole('button', { name: 'More', exact: true })
-  const moreCount = await moreButtons.count()
-  assert(moreCount > 0, 'Workspace More menu button is missing')
-  const settingsItem = main.getByText('Settings', { exact: true }).last()
-  let settingsOpened = false
-  for (let index = moreCount - 1; index >= 0 && !settingsOpened; index--) {
-    const more = moreButtons.nth(index)
-    if (!await more.isVisible().catch(() => false)) continue
-    await more.click()
-    const deadline = Date.now() + 2500
-    while (!await settingsItem.isVisible().catch(() => false) && Date.now() < deadline) await delay(100)
-    if (await settingsItem.isVisible().catch(() => false)) {
-      await settingsItem.click()
-      settingsOpened = true
-    } else {
-      await main.keyboard.press('Escape').catch(() => {})
-    }
-  }
-  if (!settingsOpened) {
-    const controls = await main.locator('button').evaluateAll(buttons => buttons.map(button => ({
-      text: (button.innerText || '').trim(), ariaLabel: button.getAttribute('aria-label'),
-      title: button.getAttribute('title'), haspopup: button.getAttribute('aria-haspopup'),
-    })))
-    throw new Error('Settings entry missing from workspace More menus. Body=' +
-      (await main.locator('body').innerText().catch(() => '')).slice(0, 2400) +
-      '; buttons=' + JSON.stringify(controls))
-  }
+  // AccountMenu is the footer action; its accessible name is "Account menu"
+  // even though the visible signed-out label is "More".
+  const accountMenu = main.getByRole('button', { name: 'Account menu', exact: true })
+  await accountMenu.waitFor({ state: 'visible', timeout: 15000 })
+  await accountMenu.click()
+  const settingsItem = main.getByRole('menuitem', { name: 'Settings', exact: true })
+  await settingsItem.waitFor({ state: 'visible', timeout: 15000 })
+  await settingsItem.click()
   const settingsDialog = main.locator('[data-shortcut-modal="settings"]')
   await settingsDialog.waitFor({ state: 'visible', timeout: 30000 })
   const modelsSection = settingsDialog.getByRole('button', { name: 'Models', exact: true })

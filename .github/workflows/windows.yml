@@ -109,15 +109,31 @@ jobs:
         shell: pwsh
         run: |
           pnpm exec vitest run packages/client/ui-settings-models/tests/provider-form.client.spec.tsx packages/llm/llm-pi-ai/tests/discovery.spec.ts packages/llm/llm-pi-ai/tests/protocol-roundtrip.spec.ts apps/desktop/tests/mandatory-update-policy.spec.ts --reporter=json --outputFile=contract-results.json
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $vitestExitCode = $LASTEXITCODE
+          if (!(Test-Path -LiteralPath contract-results.json -PathType Leaf)) {
+            throw "Vitest exited $vitestExitCode without writing contract-results.json"
+          }
           $report = Get-Content contract-results.json -Raw | ConvertFrom-Json
-          if ($report.numPassedTests -lt 4 -or $report.numFailedTests -ne 0) { throw 'Incomplete upstream contract test run' }
-          "$($report.numPassedTests) passed, $($report.numPendingTests) skipped" >> $env:GITHUB_STEP_SUMMARY
+          Write-Host "Vitest exit=$vitestExitCode passed=$($report.numPassedTests) failed=$($report.numFailedTests) pending=$($report.numPendingTests)"
+          foreach ($file in $report.testResults) {
+            if ($file.status -ne 'passed') {
+              Write-Host "FAILED FILE: $($file.name)"
+              foreach ($test in $file.assertionResults | Where-Object { $_.status -eq 'failed' }) {
+                Write-Host "FAILED TEST: $($test.fullName -join ' > ')"
+                foreach ($message in $test.failureMessages) { Write-Host $message }
+              }
+            }
+          }
+          "$($report.numPassedTests) passed, $($report.numFailedTests) failed, $($report.numPendingTests) pending" >> $env:GITHUB_STEP_SUMMARY
+          if ($vitestExitCode -ne 0 -or $report.numPassedTests -lt 4 -or $report.numFailedTests -ne 0) {
+            throw "Upstream contract tests failed: exit=$vitestExitCode, passed=$($report.numPassedTests), failed=$($report.numFailedTests)"
+          }
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: provider-contracts
           path: upstream/contract-results.json
-          if-no-files-found: error
+          if-no-files-found: warn
 
   acceptance:
     needs: windows

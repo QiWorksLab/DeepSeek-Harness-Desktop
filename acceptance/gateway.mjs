@@ -6,6 +6,7 @@ export async function startGateway(probes) {
   const model = 'qa-model-' + randomUUID()
   const key = randomUUID()
   const calls = []
+  const requests = []
   const checked = new Set()
   let listed = false
   let rejected = false
@@ -42,6 +43,14 @@ export async function startGateway(probes) {
       const body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
       assert.equal(body.model, model, 'The wire model ID changed')
       const prompt = JSON.stringify(body.messages)
+      requests.push({
+        index: requests.length,
+        messages: (body.messages ?? []).map(message => ({
+          role: message.role,
+          content: typeof message.content === 'string' ? message.content.slice(0, 320) : JSON.stringify(message.content).slice(0, 320),
+        })),
+        toolNames: (body.tools ?? []).map(tool => tool.function?.name).filter(Boolean),
+      })
       if (probes.length === 0) {
         answer(res, 'OK')
         return
@@ -83,7 +92,7 @@ export async function startGateway(probes) {
   })
   await new Promise((ok, fail) => { server.once('error', fail); server.listen(0, '127.0.0.1', ok) })
   return {
-    baseURL: 'http://127.0.0.1:' + server.address().port + '/v1', key, model, calls,
+    baseURL: 'http://127.0.0.1:' + server.address().port + '/v1', key, model, calls, requests,
     get listed() { return listed },
     get rejected() { return rejected },
     check() { if (failure) throw failure },

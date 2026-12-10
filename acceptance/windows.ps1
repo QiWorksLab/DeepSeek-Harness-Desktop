@@ -144,7 +144,21 @@ try {
         while ((Test-Path -LiteralPath $exePath) -and [DateTime]::UtcNow -lt $deadline) {
             Start-Sleep -Milliseconds 250
         }
-        if (Test-Path -LiteralPath $exePath) { throw 'Application executable survived uninstall' }
+        if (Test-Path -LiteralPath $exePath) {
+            $remainingProcesses = @(Get-CimInstance Win32_Process | Where-Object {
+                $_.Name -like 'DeepSeek*' -or ($_.ExecutablePath -and
+                    $_.ExecutablePath.StartsWith($root.TrimEnd([char]92) + [char]92, [StringComparison]::OrdinalIgnoreCase))
+            } | Select-Object ProcessId, Name, ExecutablePath, CommandLine)
+            $remainingFiles = @(Get-ChildItem -LiteralPath $root -Force -Recurse -ErrorAction SilentlyContinue |
+                Select-Object FullName, Length, Attributes)
+            [ordered]@{
+                installRoot = $root
+                executable = Get-Item -LiteralPath $exePath | Select-Object FullName, Length, Attributes, LastWriteTime
+                relatedProcesses = $remainingProcesses
+                remainingFiles = $remainingFiles
+            } | ConvertTo-Json -Depth 6 | Set-Content (Join-Path $Evidence 'uninstall-remnants.json') -Encoding utf8
+            throw 'Application executable survived uninstall'
+        }
         if (Test-Path -LiteralPath (Join-Path $root 'Data')) { throw 'Default Data directory survived uninstall' }
         if (Test-Path -LiteralPath $testHome) {
             $diagnostic = if (Test-Path -LiteralPath $cleanupLog) { Get-Content -Raw $cleanupLog } else { 'No native cleanup diagnostic was written.' }

@@ -72,6 +72,7 @@ try {
         expected: gateway.calls.map(call => ({ file: call.file, id: call.id, tool: call.name })),
         observed: observedToolCalls.map(call => ({ tool: call.tool, input: call.input, callId: call.callId })),
         results: first.filter(e => e.type === 'tool_result').map(result => ({ callId: result.callId, status: result.status })),
+        requests: gateway.requests,
       }))
     }
     const result = first.find(e => e.type === 'tool_result' && e.callId === event.callId)
