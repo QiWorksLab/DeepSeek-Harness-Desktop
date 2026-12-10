@@ -10,6 +10,7 @@ export async function startGateway(probes) {
   let listed = false
   let rejected = false
   let failure
+  let readToolName
   function answer(response, content, tool) {
     const chunk = delta => ({
       id: 'chatcmpl-acceptance', object: 'chat.completion.chunk', created: 1, model,
@@ -23,7 +24,7 @@ export async function startGateway(probes) {
     last.choices[0].finish_reason = tool ? 'tool_calls' : 'stop'
     last.usage = { prompt_tokens: 10, completion_tokens: 4, total_tokens: 14 }
     response.writeHead(200, { 'content-type': 'text/event-stream' })
-    response.end([JSON.stringify(first), JSON.stringify(last), '[DONE]'].map(x => 'data: ' + x + '\n\n').join(''))
+    response.end([JSON.stringify(first), JSON.stringify(last), '[DONE]'].map(x => 'data: ' + x + '\\n\\n').join(''))
   }
   const server = createServer(async (req, res) => {
     try {
@@ -41,8 +42,6 @@ export async function startGateway(probes) {
       const body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
       assert.equal(body.model, model, 'The wire model ID changed')
       const prompt = JSON.stringify(body.messages)
-      // The desktop-window smoke test uses this server only to verify provider
-      // discovery and credential persistence. It does not run the CLI tool contract.
       if (probes.length === 0) {
         answer(res, 'OK')
         return
@@ -61,19 +60,19 @@ export async function startGateway(probes) {
         return
       }
       assert(prompt.includes('QA_FIRST'), 'Unexpected request before QA_FIRST: ' + prompt.slice(0, 600))
-      // The installed CLI may issue follow-up completion requests without replaying
-      // prior assistant/tool messages. The acceptance client verifies the actual
-      // tool_call and tool_result events, so do not require HTTP message history here.
+      // Some compatible providers omit the tools declaration on continuation
+      // requests after the first tool round. Retain the verified native name.
+      const advertised = Array.isArray(body.tools) ? body.tools : []
+      const read = advertised.find(t => t.function?.name === 'read')
+      if (read) readToolName = read.function.name
+      assert(readToolName, 'Installed native read tool is unavailable; advertised tools=' +
+        JSON.stringify(advertised.map(t => ({ type: t.type, name: t.function?.name, parameters: t.function?.parameters }))))
       const next = probes[calls.length]
       if (!next) {
         answer(res, 'VERIFIED ' + probes[0].expected)
         return
       }
-      const tools = Array.isArray(body.tools) ? body.tools : []
-      const read = tools.find(t => t.function?.name === 'read')
-      assert(read, 'Installed native read tool is unavailable; advertised tools=' +
-        JSON.stringify(tools.map(t => ({ type: t.type, name: t.function?.name, parameters: t.function?.parameters }))))
-      const tool = { ...next, id: 'call_' + calls.length, name: read.function.name }
+      const tool = { ...next, id: 'call_' + calls.length, name: readToolName }
       calls.push(tool)
       answer(res, null, tool)
     } catch (err) {
