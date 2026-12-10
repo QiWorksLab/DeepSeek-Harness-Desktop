@@ -69,8 +69,10 @@ export async function startGateway(probes) {
         answer(res, 'VERIFIED ' + probes[0].expected)
         return
       }
-      const read = body.tools?.find(t => t.function?.name === 'read')
-      assert(read, 'Installed native read tool is unavailable')
+      const tools = Array.isArray(body.tools) ? body.tools : []
+      const read = tools.find(t => t.function?.name === 'read')
+      assert(read, 'Installed native read tool is unavailable; advertised tools=' +
+        JSON.stringify(tools.map(t => ({ type: t.type, name: t.function?.name, parameters: t.function?.parameters }))))
       const tool = { ...next, id: 'call_' + calls.length, name: read.function.name }
       calls.push(tool)
       answer(res, null, tool)
