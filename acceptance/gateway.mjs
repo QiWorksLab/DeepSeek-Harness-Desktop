@@ -24,7 +24,7 @@ export async function startGateway(probes) {
     last.choices[0].finish_reason = tool ? 'tool_calls' : 'stop'
     last.usage = { prompt_tokens: 10, completion_tokens: 4, total_tokens: 14 }
     response.writeHead(200, { 'content-type': 'text/event-stream' })
-    response.end([JSON.stringify(first), JSON.stringify(last), '[DONE]'].map(x => 'data: ' + x + '\\n\\n').join(''))
+    response.end([JSON.stringify(first), JSON.stringify(last), '[DONE]'].map(x => 'data: ' + x + '\n\n').join(''))
   }
   const server = createServer(async (req, res) => {
     try {
