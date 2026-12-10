@@ -23,10 +23,6 @@ const gateway = await startGateway([])
 const app = await _electron.launch({ executablePath: join(install,'DeepSeek Harness.exe'),
   args: ['--lang=en-US', '--user-data-dir=' + join(home,'electron')], env, timeout: 180000 })
 const stages = []
-async function clickIfVisible(locator) {
-  if (await locator.first().isVisible()) { await locator.first().click(); return true }
-  return false
-}
 try {
   let main
   const until = Date.now() + 180000
@@ -34,8 +30,19 @@ try {
     for (const page of app.windows()) {
       if (page.isClosed()) continue
       if (page.url().includes('welcome.html')) {
-        if (await clickIfVisible(page.locator('#api-key'))) stages.push('welcome')
-        if (await clickIfVisible(page.locator('#skip-key'))) stages.push('skip')
+        const skip = page.locator('#skip-key')
+        if (!await skip.isVisible().catch(() => false)) {
+          const apiKeyChoice = page.locator('#api-key')
+          if (await apiKeyChoice.isVisible().catch(() => false)) {
+            await apiKeyChoice.click()
+            stages.push('welcome-key-page')
+          }
+        }
+        // React changes from the entry page to the key page asynchronously.
+        // Wait for the actual skip control before attempting to enter the workspace.
+        await skip.waitFor({ state: 'visible', timeout: 15000 })
+        await skip.click()
+        stages.push('skip')
       } else {
         const rendered = await page.locator('body').innerText().then(t => t.trim().length > 15).catch(() => false)
         if (!rendered) continue
