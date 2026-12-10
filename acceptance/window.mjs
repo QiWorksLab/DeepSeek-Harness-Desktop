@@ -80,18 +80,16 @@ try {
   // Windows application-menu accelerators are not reliably delivered by Playwright
   // to Electron's native menu on hosted runners. Invoke the actual menu item's callback
   // through Electron, then wait for the settings surface to render.
-  // On Windows the application menu intentionally exposes only hidden
-  // accelerators; Settings is the sidebar.settings trigger (aria-haspopup=dialog).
-  const settingsDialog = main.getByRole('dialog')
-  if (!await settingsDialog.isVisible().catch(() => false)) {
-    const settingsTrigger = main.locator('button[aria-haspopup="dialog"]').first()
-    if (await settingsTrigger.isVisible().catch(() => false)) await settingsTrigger.click()
-    else await main.keyboard.press('Control+,')
-    const deadline = Date.now() + 30000
-    while (!await settingsDialog.isVisible().catch(() => false) && Date.now() < deadline) await delay(200)
-  }
-  assert(await settingsDialog.isVisible().catch(() => false),
-    'Settings dialog did not open; visible page text: ' + (await main.locator('body').innerText().catch(() => '')).slice(0, 1600))
+  // The Windows workspace exposes Settings from the lower sidebar More menu.
+  // The application menu contains only hidden accelerators on this platform.
+  const moreButtons = main.getByRole('button', { name: 'More', exact: true })
+  assert(await moreButtons.count() > 0, 'Workspace More menu button is missing')
+  await moreButtons.last().click()
+  const settingsItem = main.getByText('Settings', { exact: true }).last()
+  await settingsItem.waitFor({ state: 'visible', timeout: 15000 })
+  await settingsItem.click()
+  const settingsDialog = main.locator('[data-shortcut-modal="settings"]')
+  await settingsDialog.waitFor({ state: 'visible', timeout: 30000 })
   const modelsSection = settingsDialog.getByRole('button', { name: 'Models', exact: true })
   if (await modelsSection.isVisible().catch(() => false)) await modelsSection.click()
   await main.getByText('Add model provider', { exact: true }).waitFor({ state: 'visible', timeout: 30000 })
