@@ -170,6 +170,21 @@ replaceOnce('apps/desktop/scripts/installer.nsh',
 replaceOnce('apps/desktop/scripts/installer.nsh',
   '  Page custom InstallerWelcome InstallerWelcomeLeave',
   '  Page custom InstallerWelcome InstallerWelcomeLeave\n  Page custom InstallerDataDirectories InstallerDataDirectoriesLeave')
+replaceOnce('apps/desktop/scripts/installer.nsh',
+  '  !insertmacro dshFinishDirectories\\n',
+  '  !insertmacro dshFinishDirectories\\n' +
+    '  IfFileExists "$INSTDIR\\\\install-paths.ini" dshDataMapReady 0\\n' +
+    '  CreateDirectory "$INSTDIR\\\\Data"\\n' +
+    '  WriteINIStr "$INSTDIR\\\\install-paths.ini" "paths" "custom" "0"\\n' +
+    '  WriteINIStr "$INSTDIR\\\\install-paths.ini" "paths" "plugins" "$INSTDIR\\\\Data\\\\Plugins"\\n' +
+    '  WriteINIStr "$INSTDIR\\\\install-paths.ini" "paths" "workspace" "$INSTDIR\\\\Data\\\\Workspace"\\n' +
+    '  WriteINIStr "$INSTDIR\\\\install-paths.ini" "paths" "config" "$INSTDIR\\\\Data\\\\Config"\\n' +
+    '  WriteINIStr "$INSTDIR\\\\Data\\\\install-paths.ini" "paths" "custom" "0"\\n' +
+    '  WriteINIStr "$INSTDIR\\\\Data\\\\install-paths.ini" "paths" "plugins" "$INSTDIR\\\\Data\\\\Plugins"\\n' +
+    '  WriteINIStr "$INSTDIR\\\\Data\\\\install-paths.ini" "paths" "workspace" "$INSTDIR\\\\Data\\\\Workspace"\\n' +
+    '  WriteINIStr "$INSTDIR\\\\Data\\\\install-paths.ini" "paths" "config" "$INSTDIR\\\\Data\\\\Config"\\n' +
+    'dshDataMapReady:\\n')
+
 const template = readFileSync(join(appDir, '.env.windows.example'), 'utf8')
 const settings = {
   DSH_DESKTOP_APP_ID: 'io.github.agent-qingjiu.dshdesktop.preview',
