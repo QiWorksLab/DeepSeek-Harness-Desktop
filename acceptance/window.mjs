@@ -80,36 +80,21 @@ try {
   // Windows application-menu accelerators are not reliably delivered by Playwright
   // to Electron's native menu on hosted runners. Invoke the actual menu item's callback
   // through Electron, then wait for the settings surface to render.
-  const settingsVisible = async () =>
-    main.getByText('Add model provider', { exact: true }).isVisible().catch(() => false) ||
-    main.getByText('General', { exact: true }).isVisible().catch(() => false)
-  if (!await settingsVisible()) {
-    const opened = await app.evaluate(({ Menu, BrowserWindow }) => {
-      const menu = Menu.getApplicationMenu()
-      const find = items => {
-        for (const item of items || []) {
-          if (/^settings(?:…|\.\.\.)?$/i.test(item.label || '') && typeof item.click === 'function') return item
-          const nested = find(item.submenu?.items)
-          if (nested) return nested
-        }
-        return null
-      }
-      const item = find(menu?.items)
-      if (!item) return false
-      item.click(item, BrowserWindow.getFocusedWindow(), {})
-      return true
-    })
-    if (!opened) {
-      const openSettings = main.locator('button[aria-label*="settings" i], button[title*="settings" i]').first()
-      if (await openSettings.isVisible()) await openSettings.click()
-      else await main.keyboard.press('Control+,')
-    }
-    const deadline = Date.now() + 15000
-    while (!await settingsVisible() && Date.now() < deadline) await delay(200)
+  // On Windows the application menu intentionally exposes only hidden
+  // accelerators; Settings is the sidebar.settings trigger (aria-haspopup=dialog).
+  const settingsDialog = main.getByRole('dialog')
+  if (!await settingsDialog.isVisible().catch(() => false)) {
+    const settingsTrigger = main.locator('button[aria-haspopup="dialog"]').first()
+    if (await settingsTrigger.isVisible().catch(() => false)) await settingsTrigger.click()
+    else await main.keyboard.press('Control+,')
+    const deadline = Date.now() + 30000
+    while (!await settingsDialog.isVisible().catch(() => false) && Date.now() < deadline) await delay(200)
   }
-  if (!(await main.getByText('Add model provider', { exact: true }).isVisible())) {
-    await main.getByText('Models', { exact: true }).first().click()
-  }
+  assert(await settingsDialog.isVisible().catch(() => false),
+    'Settings dialog did not open; visible page text: ' + (await main.locator('body').innerText().catch(() => '')).slice(0, 1600))
+  const modelsSection = settingsDialog.getByRole('button', { name: 'Models', exact: true })
+  if (await modelsSection.isVisible().catch(() => false)) await modelsSection.click()
+  await main.getByText('Add model provider', { exact: true }).waitFor({ state: 'visible', timeout: 30000 })
   await main.getByText('Add model provider', { exact: true }).click()
   if (!(await main.getByLabel('Provider ID', {exact: true}).isVisible())) {
     await main.getByText('Custom model API', { exact: true }).first().click()
