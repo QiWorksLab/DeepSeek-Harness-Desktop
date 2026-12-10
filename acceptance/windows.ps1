@@ -86,6 +86,29 @@ try {
     if (Test-Path -LiteralPath $root) {
         $uninstall = @(Get-ChildItem -LiteralPath $root -Filter 'Uninstall*.exe' -File)
         if ($uninstall.Count -ne 1) { throw 'Expected exactly one installed uninstaller' }
+        # Close only processes launched from this isolated install root before uninstall.
+        # This keeps a failed UI smoke test from leaving the executable locked, especially
+        # under Windows ARM64 x64 emulation; the uninstaller still performs all cleanup.
+        $ownedProcesses = @(Get-CimInstance Win32_Process | Where-Object {
+            $_.ExecutablePath -and (
+                $_.ExecutablePath.Equals($exe, [StringComparison]::OrdinalIgnoreCase) -or
+                $_.ExecutablePath.StartsWith($root.TrimEnd('\\') + '\\', [StringComparison]::OrdinalIgnoreCase)
+            )
+        })
+        foreach ($owned in $ownedProcesses) {
+            Stop-Process -Id $owned.ProcessId -Force -ErrorAction SilentlyContinue
+        }
+        $processDeadline = [DateTime]::UtcNow.AddSeconds(15)
+        do {
+            Start-Sleep -Milliseconds 250
+            $remaining = @(Get-CimInstance Win32_Process | Where-Object {
+                $_.ExecutablePath -and (
+                    $_.ExecutablePath.Equals($exe, [StringComparison]::OrdinalIgnoreCase) -or
+                    $_.ExecutablePath.StartsWith($root.TrimEnd('\\') + '\\', [StringComparison]::OrdinalIgnoreCase)
+                )
+            })
+        } while ($remaining.Count -gt 0 -and [DateTime]::UtcNow -lt $processDeadline)
+        if ($remaining.Count -gt 0) { throw 'Application processes remained alive before uninstall' }
         # Always exercise the custom-path uninstall contract, even if an earlier UI smoke test failed.
         $customPlugins = Join-Path $testHome 'Plugins'
         $customWorkspace = Join-Path $testHome 'Workspace'
