@@ -7,7 +7,8 @@ export async function startGateway(probes) {
   const key = randomUUID()
   const calls = []
   const requests = []
-  const checked = new Set()\n  const nonceProbe = probes.find(probe => probe.file.startsWith('qa-') && probe.expected) ?? probes[0]
+  const checked = new Set()
+  const nonceProbe = probes.find(probe => probe.file.startsWith('qa-') && probe.expected) ?? probes[0]
   let listed = false
   let rejected = false
   let failure
