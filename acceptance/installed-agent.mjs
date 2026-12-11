@@ -60,7 +60,7 @@ async function run(prompt, extra = [], expectError = false) {
 }
 
 try {
-  const first = await run('QA_FIRST: inspect the requested project files.')
+  const first = await run('QA_FIRST: read these exact project files using the read tool: ' + probes.map(p => p.file).join(', ') + '. For each existing file, inspect its contents. For the deliberately missing file, attempt the read and report the error. Then report the nonce found in the unique QA file.')
   const session = first.find(e => e.type === 'session')?.sessionId
   assert(session)
   assert.equal(first.find(e => e.type === 'final')?.text, 'VERIFIED ' + nonce)
