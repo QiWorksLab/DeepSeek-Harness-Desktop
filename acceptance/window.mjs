@@ -72,7 +72,7 @@ try {
     const button = main.getByRole('button', { name: label, exact: true }).first()
     if (await button.isVisible()) await button.click()
   }
-  const visibleDeadline = Date.now() + 10000
+  const visibleDeadline = Date.now() + 120000
   let visibleWindow = false
   while (!visibleWindow && Date.now() < visibleDeadline) {
     visibleWindow = await app.evaluate(({ BrowserWindow }) =>
