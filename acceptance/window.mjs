@@ -107,7 +107,12 @@ try {
     await main.getByText('Custom model API', { exact: true }).first().click()
   }
   await main.getByLabel('Provider ID', {exact: true}).fill('acceptance-relay')
-  const baseUrlField = main.getByLabel('Base URL').last()\n  if (!(await baseUrlField.count())) {\n    const fields = await main.locator('input:visible, textarea:visible').evaluateAll(nodes => nodes.map(node => ({tag: node.tagName, type: node.getAttribute('type'), name: node.getAttribute('name'), placeholder: node.getAttribute('placeholder'), aria: node.getAttribute('aria-label'), labels: node.labels ? [...node.labels].map(label => label.innerText) : [], value: node.value})))\n    throw new Error('Base URL field not found; visible fields=' + JSON.stringify(fields))\n  }\n  await baseUrlField.fill(gateway.baseURL)
+  const baseUrlField = main.getByLabel('Base URL').last()
+  if (!(await baseUrlField.count())) {
+    const fields = await main.locator('input:visible, textarea:visible').evaluateAll(nodes => nodes.map(node => ({tag: node.tagName, type: node.getAttribute('type'), name: node.getAttribute('name'), placeholder: node.getAttribute('placeholder'), aria: node.getAttribute('aria-label'), labels: node.labels ? [...node.labels].map(label => label.innerText) : [], value: node.value})))
+    throw new Error('Base URL field not found; visible fields=' + JSON.stringify(fields))
+  }
+  await baseUrlField.fill(gateway.baseURL)
   await main.getByLabel('API protocol', {exact: true}).selectOption({label: 'OpenAI Chat Completions'})
   await main.getByLabel('API key', {exact: true}).last().fill(gateway.key)
   await main.getByText('Fetch available models', {exact: true}).click()
