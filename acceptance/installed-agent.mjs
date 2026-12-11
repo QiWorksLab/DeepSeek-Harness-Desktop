@@ -60,7 +60,7 @@ async function run(prompt, extra = [], expectError = false) {
 }
 
 try {
-  const first = await run('QA_FIRST: read these exact project files using the read tool: ' + probes.map(p => p.file).join(', ') + '. For each existing file, inspect its contents. For the deliberately missing file, attempt the read and report the error. Then report the nonce found in the unique QA file.')
+  const first = await run('QA_FIRST: You must use the read tool for EVERY file in this exact ordered checklist, one at a time, without skipping any item: (1) README.md, (2) ' + proof + ', (3) packaging/prepare.mjs, (4) .git/logs/HEAD, (5) ' + probes[4].file + '. Do not infer or reuse file contents from prior context. For each existing file, call read and inspect the returned content. You must attempt the final deliberately missing file and report its not-found error. Only after all five read tool calls have returned, report the nonce found in the unique QA file.')
   const session = first.find(e => e.type === 'session')?.sessionId
   assert(session)
   assert.equal(first.find(e => e.type === 'final')?.text, 'VERIFIED ' + nonce)
