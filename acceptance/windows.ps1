@@ -127,14 +127,18 @@ try {
         $customMap = "[paths]`ncustom=1`nplugins=$customPlugins`nworkspace=$customWorkspace`nconfig=$customConfig`n"
         [IO.File]::WriteAllText((Join-Path $root 'install-paths.ini'), $customMap, [Text.UTF8Encoding]::new($false))
         $cleanupLog = Join-Path $scratch 'uninstall-cleanup.log'
+        $nsisLog = Join-Path $scratch 'uninstall-nsis.log'
         $env:DSH_UNINSTALL_DIAGNOSTICS = $cleanupLog
         try {
-            Invoke-Installer $uninstall[0].FullName "/S _?=$root"
+            Invoke-Installer $uninstall[0].FullName "/S /LOG=$nsisLog _?=$root"
         } finally {
             Remove-Item Env:DSH_UNINSTALL_DIAGNOSTICS -ErrorAction SilentlyContinue
         }
         if (Test-Path -LiteralPath $cleanupLog) {
             Copy-Item -LiteralPath $cleanupLog -Destination (Join-Path $Evidence 'uninstall-cleanup.log')
+        }
+        if (Test-Path -LiteralPath $nsisLog) {
+            Copy-Item -LiteralPath $nsisLog -Destination (Join-Path $Evidence 'uninstall-nsis.log')
         }
         # NSIS can return before the final filesystem cleanup is visible on ARM64
         # emulation. Poll the installed executable rather than treating a short delay
