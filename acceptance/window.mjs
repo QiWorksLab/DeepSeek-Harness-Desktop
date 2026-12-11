@@ -107,7 +107,7 @@ try {
     await main.getByText('Custom model API', { exact: true }).first().click()
   }
   await main.getByLabel('Provider ID', {exact: true}).fill('acceptance-relay')
-  await main.getByLabel('Base URL', {exact: true}).fill(gateway.baseURL)
+  await main.getByLabel('Base URL', {exact: true}).locator(':visible').last().fill(gateway.baseURL)
   await main.getByLabel('API protocol', {exact: true}).selectOption({label: 'OpenAI Chat Completions'})
   await main.getByLabel('API key', {exact: true}).last().fill(gateway.key)
   await main.getByText('Fetch available models', {exact: true}).click()
