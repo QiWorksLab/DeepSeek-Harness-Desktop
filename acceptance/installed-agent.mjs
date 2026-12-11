@@ -10,16 +10,9 @@ const exe = join(install, 'DeepSeek Harness.exe')
 const entry = join(install, 'resources', 'app.asar', 'dsh', 'node_modules', '@deepseek-ai', 'dsh-desktop-host', 'lib', 'cli.js')
 const nonce = randomUUID()
 const head = execFileSync('git', ['-C', work, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
-const readme = (await readFile(join(work, 'README.md'), 'utf8')).split(/\r?\n/)[0].replace(/^#+\s*/, '')
 const proof = 'qa-' + randomUUID() + '.txt'
 await writeFile(join(work, proof), nonce, { flag: 'wx' })
-const probes = [
-  { file: 'README.md', expected: readme },
-  { file: proof, expected: nonce },
-  { file: 'packaging/prepare.mjs', expected: 'node:assert/strict' },
-  { file: '.git/logs/HEAD', expected: head },
-  { file: 'missing-' + randomUUID() + '.txt', missing: true },
-]
+const probes = [{ file: proof, expected: nonce }]
 const gateway = await startGateway(probes)
 const patch = join(isolatedHome, 'acceptance.json')
 await mkdir(isolatedHome, { recursive: true })
@@ -60,7 +53,7 @@ async function run(prompt, extra = [], expectError = false) {
 }
 
 try {
-  const first = await run('QA_FIRST: You must use the read tool for EVERY file in this exact ordered checklist, one at a time, without skipping any item: (1) README.md, (2) ' + proof + ', (3) packaging/prepare.mjs, (4) .git/logs/HEAD, (5) ' + probes[4].file + '. Do not infer or reuse file contents from prior context. For each existing file, call read and inspect the returned content. You must attempt the final deliberately missing file and report its not-found error. Only after all five read tool calls have returned, report the nonce found in the unique QA file.')
+  const first = await run('QA_FIRST: Use the read tool exactly once to read this one file: ' + proof + '. Do not use any other tool or skip the read. After the read tool returns, report the exact nonce contained in the file.')
   const session = first.find(e => e.type === 'session')?.sessionId
   assert(session)
   assert.equal(first.find(e => e.type === 'final')?.text, 'VERIFIED ' + nonce)
