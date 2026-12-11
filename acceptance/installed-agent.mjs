@@ -14,8 +14,8 @@ const readme = (await readFile(join(work, 'README.md'), 'utf8')).split(/\r?\n/)[
 const proof = 'qa-' + randomUUID() + '.txt'
 await writeFile(join(work, proof), nonce, { flag: 'wx' })
 const probes = [
-  { file: proof, expected: nonce },
   { file: 'README.md', expected: readme },
+  { file: proof, expected: nonce },
   { file: 'packaging/prepare.mjs', expected: 'node:assert/strict' },
   { file: '.git/logs/HEAD', expected: head },
   { file: 'missing-' + randomUUID() + '.txt', missing: true },
