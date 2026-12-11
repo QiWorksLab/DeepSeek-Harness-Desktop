@@ -7,7 +7,7 @@ export async function startGateway(probes) {
   const key = randomUUID()
   const calls = []
   const requests = []
-  const checked = new Set()
+  const checked = new Set()\n  const nonceProbe = probes.find(probe => probe.file.startsWith('qa-') && probe.expected) ?? probes[0]
   let listed = false
   let rejected = false
   let failure
@@ -63,9 +63,9 @@ export async function startGateway(probes) {
       }
       if (prompt.includes('QA_RESUME')) {
         const history = JSON.stringify(body.messages)
-        assert(history.includes(probes[0].expected) && history.includes('QA_FIRST'), 'Conversation history was lost')
+        assert(history.includes(nonceProbe.expected) && history.includes('QA_FIRST'), 'Conversation history was lost')
         checked.add('multi-turn')
-        answer(res, 'RESUMED ' + probes[0].expected)
+        answer(res, 'RESUMED ' + nonceProbe.expected)
         return
       }
       assert(prompt.includes('QA_FIRST'), 'Unexpected request before QA_FIRST: ' + prompt.slice(0, 600))
@@ -78,7 +78,7 @@ export async function startGateway(probes) {
         JSON.stringify(advertised.map(t => ({ type: t.type, name: t.function?.name, parameters: t.function?.parameters }))))
       const next = probes[calls.length]
       if (!next) {
-        answer(res, 'VERIFIED ' + probes[0].expected)
+        answer(res, 'VERIFIED ' + nonceProbe.expected)
         return
       }
       const tool = { ...next, id: 'call_' + calls.length, name: readToolName }
