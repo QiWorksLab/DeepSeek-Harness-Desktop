@@ -115,7 +115,7 @@ try {
   await baseUrlField.fill(gateway.baseURL)
   await main.getByLabel('API protocol', {exact: true}).selectOption({label: 'OpenAI Chat Completions'})
   await main.getByLabel('API key', {exact: true}).last().fill(gateway.key)
-  await main.getByText('Fetch available models', {exact: true}).click()
+  await main.getByRole('button', {name: 'Fetch available models', exact: true}).last().click()
   await main.getByRole('checkbox', {name: gateway.model}).check()
   await main.getByText('Update list', {exact: true}).click()
   assert(gateway.listed)
